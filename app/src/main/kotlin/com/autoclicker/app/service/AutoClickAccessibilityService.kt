@@ -159,11 +159,14 @@ class AutoClickAccessibilityService : AccessibilityService() {
       if (initialDelaySeconds > 0) {
         for (remaining in initialDelaySeconds downTo 1) {
           if (!isActive) return@launch
+          AutoClickStateHolder.setCountdownSeconds(remaining)
           controller.updateCountdown(remaining)
           delay(1_000L)
         }
+        AutoClickStateHolder.setCountdownSeconds(0)
         controller.updateClickCount(0L)
       } else {
+        AutoClickStateHolder.setCountdownSeconds(0)
         // Pequeña pausa para asegurar que WindowManager aplique FLAG_NOT_TOUCHABLE en los objetivos
         delay(65L)
       }

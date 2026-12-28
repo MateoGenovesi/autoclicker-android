@@ -19,6 +19,7 @@ data class AutoClickerUiState(
   val isBatteryOptimizationIgnored: Boolean = false,
   val isOverlayVisible: Boolean = false,
   val isClicking: Boolean = false,
+  val countdownSeconds: Int = 0,
   val completedClicks: Long = 0L,
   val targetCount: Int = 1,
   val config: AutoClickConfig = AutoClickConfig(),
@@ -50,12 +51,14 @@ class MainScreenViewModel : ViewModel() {
 
   val uiState: StateFlow<AutoClickerUiState> = combine(
     baseServiceFlow,
+    AutoClickStateHolder.countdownSeconds,
     AutoClickStateHolder.config,
     systemStatus,
-  ) { base, config, permissions ->
+  ) { base, countdownSeconds, config, permissions ->
     base.copy(
       isAccessibilityEnabled = base.isAccessibilityEnabled || permissions.accessibilitySettingsFallback,
       isBatteryOptimizationIgnored = permissions.batteryOptimizationIgnored,
+      countdownSeconds = countdownSeconds,
       config = config,
     )
   }.stateIn(

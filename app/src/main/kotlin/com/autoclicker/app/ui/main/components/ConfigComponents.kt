@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -361,40 +365,55 @@ fun TimingConfigCard(
           enter = expandVertically() + fadeIn(),
           exit = shrinkVertically() + fadeOut(),
         ) {
-          Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(12.dp),
+              color = MaterialTheme.colorScheme.surfaceContainer,
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-              IconButton(
-                onClick = { onRepeatCountChange((config.repeatCount - 10).coerceAtLeast(10)) },
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
               ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Disminuir 10")
+                IconButton(
+                  onClick = { onRepeatCountChange((config.repeatCount - 10).coerceAtLeast(10)) },
+                ) {
+                  Icon(Icons.Rounded.Remove, contentDescription = "Disminuir 10")
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  Text(
+                    text = "${config.repeatCount}",
+                    style = NumericReadoutStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = "toques totales",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+                IconButton(
+                  onClick = { onRepeatCountChange(config.repeatCount + 10) },
+                ) {
+                  Icon(Icons.Rounded.Add, contentDescription = "Aumentar 10")
+                }
               }
-              Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                  text = "${config.repeatCount}",
-                  style = NumericReadoutStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
-                  color = MaterialTheme.colorScheme.onSurface,
+            }
+
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              listOf(50, 100, 500, 1000).forEach { preset ->
+                CompactOptionPill(
+                  label = "$preset",
+                  selected = config.repeatCount == preset,
+                  onClick = { onRepeatCountChange(preset) },
                 )
-                Text(
-                  text = "toques totales",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-              IconButton(
-                onClick = { onRepeatCountChange(config.repeatCount + 10) },
-              ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Aumentar 10")
               }
             }
           }
@@ -551,6 +570,89 @@ fun ReticleConfigCard(
       modifier = Modifier.padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+      // Vista previa en vivo
+      Surface(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(112.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      ) {
+        val accentColor = MaterialTheme.colorScheme.primary
+        val tickColor = MaterialTheme.colorScheme.onSurface
+        val previewAlpha = (config.reticleOpacityPercent / 100f).coerceIn(0.2f, 1f)
+        val scale = (config.reticleSizeDp / AutoClickConfig.DEFAULT_RETICLE_SIZE_DP.toFloat())
+          .coerceIn(0.75f, 1.35f)
+        Box(contentAlignment = Alignment.Center) {
+          Canvas(modifier = Modifier.size(config.reticleSizeDp.dp)) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val baseRadius = (size.minDimension / 2f) - (10.dp.toPx() * scale)
+            val tickInner = baseRadius * 0.62f
+            val tickOuter = baseRadius * 0.96f
+
+            drawCircle(
+              color = accentColor.copy(alpha = 0.14f * previewAlpha),
+              radius = baseRadius,
+              center = center,
+            )
+            drawCircle(
+              color = accentColor.copy(alpha = previewAlpha),
+              radius = baseRadius,
+              center = center,
+              style = Stroke(width = 2.dp.toPx()),
+            )
+            drawCircle(
+              color = tickColor.copy(alpha = 0.74f * previewAlpha),
+              radius = baseRadius * 0.50f,
+              center = center,
+              style = Stroke(width = 1.25.dp.toPx()),
+            )
+            drawLine(
+              color = tickColor.copy(alpha = 0.84f * previewAlpha),
+              start = Offset(center.x - tickOuter, center.y),
+              end = Offset(center.x - tickInner, center.y),
+              strokeWidth = 1.5.dp.toPx(),
+              cap = StrokeCap.Round,
+            )
+            drawLine(
+              color = tickColor.copy(alpha = 0.84f * previewAlpha),
+              start = Offset(center.x + tickInner, center.y),
+              end = Offset(center.x + tickOuter, center.y),
+              strokeWidth = 1.5.dp.toPx(),
+              cap = StrokeCap.Round,
+            )
+            drawLine(
+              color = tickColor.copy(alpha = 0.84f * previewAlpha),
+              start = Offset(center.x, center.y - tickOuter),
+              end = Offset(center.x, center.y - tickInner),
+              strokeWidth = 1.5.dp.toPx(),
+              cap = StrokeCap.Round,
+            )
+            drawLine(
+              color = tickColor.copy(alpha = 0.84f * previewAlpha),
+              start = Offset(center.x, center.y + tickInner),
+              end = Offset(center.x, center.y + tickOuter),
+              strokeWidth = 1.5.dp.toPx(),
+              cap = StrokeCap.Round,
+            )
+            drawCircle(
+              color = accentColor.copy(alpha = previewAlpha),
+              radius = 2.8.dp.toPx() * scale,
+              center = center,
+            )
+          }
+          Text(
+            text = "Vista previa",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+              .align(Alignment.BottomEnd)
+              .padding(horizontal = 10.dp, vertical = 6.dp),
+          )
+        }
+      }
+
       // Tamaño de mira
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(

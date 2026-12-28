@@ -129,7 +129,7 @@ class TargetReticleView(
 
   private fun updateEffectiveAlpha() {
     val baseAlpha = opacityPercent / 100f
-    alpha = if (isRunningMode) baseAlpha * 0.62f else baseAlpha
+    alpha = if (isRunningMode) (baseAlpha * 0.62f).coerceAtLeast(0.18f) else baseAlpha
   }
 
   fun triggerPulse() {

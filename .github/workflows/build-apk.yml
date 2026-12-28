@@ -28,6 +28,7 @@ jobs:
       - name: Rename APK
         run: |
           TAG="${GITHUB_REF_NAME:-dev}"
+          TAG="${TAG//\//-}"
           cp app/build/outputs/apk/release/app-release.apk "AutoClicker-${TAG}.apk"
 
       - name: Upload workflow artifact

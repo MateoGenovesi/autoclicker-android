@@ -1,6 +1,5 @@
 package com.autoclicker.app.ui.main.components
 
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
@@ -358,7 +357,7 @@ fun PermissionsSection(
             }
           }
 
-          if (!isAccessibilityEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          if (!isAccessibilityEnabled) {
             Surface(
               shape = RoundedCornerShape(12.dp),
               color = MaterialTheme.colorScheme.surfaceContainer,

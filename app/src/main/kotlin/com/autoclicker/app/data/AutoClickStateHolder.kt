@@ -33,6 +33,9 @@ object AutoClickStateHolder {
   private val _isClicking = MutableStateFlow(false)
   val isClicking: StateFlow<Boolean> = _isClicking.asStateFlow()
 
+  private val _countdownSeconds = MutableStateFlow(0)
+  val countdownSeconds: StateFlow<Int> = _countdownSeconds.asStateFlow()
+
   private val _completedClicks = MutableStateFlow(0L)
   val completedClicks: StateFlow<Long> = _completedClicks.asStateFlow()
 
@@ -49,6 +52,7 @@ object AutoClickStateHolder {
     _isServiceEnabled.value = enabled
     if (!enabled) {
       _isClicking.value = false
+      _countdownSeconds.value = 0
       _isOverlayVisible.value = false
     }
   }
@@ -57,11 +61,19 @@ object AutoClickStateHolder {
     _isOverlayVisible.value = visible
     if (!visible) {
       _isClicking.value = false
+      _countdownSeconds.value = 0
     }
   }
 
   fun setClicking(clicking: Boolean) {
     _isClicking.value = clicking
+    if (!clicking) {
+      _countdownSeconds.value = 0
+    }
+  }
+
+  fun setCountdownSeconds(seconds: Int) {
+    _countdownSeconds.value = seconds.coerceAtLeast(0)
   }
 
   fun resetClickCount() {

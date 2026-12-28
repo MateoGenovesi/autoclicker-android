@@ -3,6 +3,13 @@ package com.autoclicker.app.data
 import android.content.Context
 import android.content.SharedPreferences
 
+data class ControlBarState(
+  val x: Int? = null,
+  val y: Int? = null,
+  val isVertical: Boolean = false,
+  val isCollapsed: Boolean = false,
+)
+
 object ConfigStorage {
   private const val PREFS_NAME = "autoclicker_prefs"
   private const val KEY_MODE = "mode"
@@ -15,6 +22,10 @@ object ConfigStorage {
   private const val KEY_START_DELAY_SECONDS = "start_delay_seconds"
   private const val KEY_TARGET_POSITIONS_SINGLE = "target_positions_single"
   private const val KEY_TARGET_POSITIONS_MULTI = "target_positions_multi"
+  private const val KEY_CONTROL_BAR_X = "control_bar_x"
+  private const val KEY_CONTROL_BAR_Y = "control_bar_y"
+  private const val KEY_CONTROL_BAR_VERTICAL = "control_bar_vertical"
+  private const val KEY_CONTROL_BAR_COLLAPSED = "control_bar_collapsed"
 
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -71,19 +82,46 @@ object ConfigStorage {
   }
 
   fun loadTargetPositions(context: Context, mode: ClickMode): List<Pair<Int, Int>> {
-    val raw = prefs(context).getString(positionsKeyFor(mode), null) ?: return emptyList()
-    if (raw.isBlank()) return emptyList()
-    return raw.split(';').mapNotNull { entry ->
-      val parts = entry.split(',')
-      if (parts.size != 2) return@mapNotNull null
-      val x = parts[0].toIntOrNull() ?: return@mapNotNull null
-      val y = parts[1].toIntOrNull() ?: return@mapNotNull null
-      x to y
-    }
+    val raw = prefs(context).getString(positionsKeyFor(mode), null)
+    return decodePositions(raw)
   }
 
   fun saveTargetPositions(context: Context, mode: ClickMode, positions: List<Pair<Int, Int>>) {
-    val encoded = positions.joinToString(";") { (x, y) -> "$x,$y" }
-    prefs(context).edit().putString(positionsKeyFor(mode), encoded).apply()
+    prefs(context).edit().putString(positionsKeyFor(mode), encodePositions(positions)).apply()
+  }
+
+  fun loadControlBarState(context: Context): ControlBarState {
+    val p = prefs(context)
+    val x = if (p.contains(KEY_CONTROL_BAR_X)) p.getInt(KEY_CONTROL_BAR_X, 0) else null
+    val y = if (p.contains(KEY_CONTROL_BAR_Y)) p.getInt(KEY_CONTROL_BAR_Y, 0) else null
+    return ControlBarState(
+      x = x,
+      y = y,
+      isVertical = p.getBoolean(KEY_CONTROL_BAR_VERTICAL, false),
+      isCollapsed = p.getBoolean(KEY_CONTROL_BAR_COLLAPSED, false),
+    )
+  }
+
+  fun saveControlBarState(context: Context, state: ControlBarState) {
+    val editor = prefs(context).edit()
+      .putBoolean(KEY_CONTROL_BAR_VERTICAL, state.isVertical)
+      .putBoolean(KEY_CONTROL_BAR_COLLAPSED, state.isCollapsed)
+    if (state.x != null) editor.putInt(KEY_CONTROL_BAR_X, state.x)
+    if (state.y != null) editor.putInt(KEY_CONTROL_BAR_Y, state.y)
+    editor.apply()
+  }
+
+  internal fun encodePositions(positions: List<Pair<Int, Int>>): String =
+    positions.joinToString(";") { (x, y) -> "$x,$y" }
+
+  internal fun decodePositions(raw: String?): List<Pair<Int, Int>> {
+    if (raw.isNullOrBlank()) return emptyList()
+    return raw.split(';').mapNotNull { entry ->
+      val parts = entry.split(',')
+      if (parts.size != 2) return@mapNotNull null
+      val x = parts[0].trim().toIntOrNull() ?: return@mapNotNull null
+      val y = parts[1].trim().toIntOrNull() ?: return@mapNotNull null
+      x to y
+    }
   }
 }

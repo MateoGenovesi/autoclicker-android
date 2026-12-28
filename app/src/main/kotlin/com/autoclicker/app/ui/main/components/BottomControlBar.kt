@@ -84,13 +84,21 @@ fun BottomControlBar(
                   .background(StatusActiveColor),
               )
               Text(
-                text = "En ejecución",
+                text = if (uiState.countdownSeconds > 0) {
+                  "Iniciando en ${uiState.countdownSeconds} s"
+                } else {
+                  "En ejecución"
+                },
                 style = MaterialTheme.typography.labelLarge,
                 color = StatusActiveColor,
               )
             }
             Text(
-              text = "${uiState.completedClicks} toques · ${uiState.targetCount} mira(s)",
+              text = if (uiState.countdownSeconds > 0) {
+                "Cuenta regresiva"
+              } else {
+                "${uiState.completedClicks} toques · ${uiState.targetCount} mira(s)"
+              },
               style = NumericReadoutStyle.copy(
                 fontSize = MaterialTheme.typography.labelLarge.fontSize,
                 fontWeight = FontWeight.Medium,

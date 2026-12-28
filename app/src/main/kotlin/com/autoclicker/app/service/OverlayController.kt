@@ -19,6 +19,7 @@ import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.AutoClickStateHolder
 import com.autoclicker.app.data.ClickMode
 import com.autoclicker.app.data.ConfigStorage
+import com.autoclicker.app.data.ControlBarState
 import com.autoclicker.app.data.ServiceCommand
 import kotlin.math.abs
 
@@ -212,21 +213,28 @@ class OverlayController(
 
   fun applyReticleAppearance(sizeDp: Int, opacityPercent: Int) {
     val (screenW, screenH) = getRealScreenSize()
-    val sizePx = (sizeDp * density).toInt()
-    val maxX = (screenW - sizePx).coerceAtLeast(0)
-    val maxY = (screenH - sizePx).coerceAtLeast(0)
+    val newSizePx = (sizeDp * density).toInt()
+    val maxX = (screenW - newSizePx).coerceAtLeast(0)
+    val maxY = (screenH - newSizePx).coerceAtLeast(0)
+    var positionAdjusted = false
     targets.forEach { entry ->
+      val oldSizePx = (entry.view.reticleSizeDp * density).toInt()
+      val deltaHalf = (newSizePx - oldSizePx) / 2
       entry.view.reticleSizeDp = sizeDp
       entry.view.opacityPercent = opacityPercent
-      val newX = entry.params.x.coerceIn(0, maxX)
-      val newY = entry.params.y.coerceIn(0, maxY)
+      val newX = (entry.params.x - deltaHalf).coerceIn(0, maxX)
+      val newY = (entry.params.y - deltaHalf).coerceIn(0, maxY)
       if (newX != entry.params.x || newY != entry.params.y) {
         entry.params.x = newX
         entry.params.y = newY
+        positionAdjusted = true
       }
       if (entry.view.parent != null) {
         runCatching { windowManager.updateViewLayout(entry.view, entry.params) }
       }
+    }
+    if (positionAdjusted) {
+      persistTargetPositions()
     }
   }
 
@@ -304,6 +312,19 @@ class OverlayController(
     ConfigStorage.saveTargetPositions(context, currentMode, positions)
   }
 
+  private fun persistControlBarState() {
+    val params = controlBarParams ?: return
+    ConfigStorage.saveControlBarState(
+      context,
+      ControlBarState(
+        x = params.x,
+        y = params.y,
+        isVertical = isVertical,
+        isCollapsed = isCollapsed,
+      ),
+    )
+  }
+
   @SuppressLint("ClickableViewAccessibility")
   private fun addTargetInternal(
     savedX: Int? = null,
@@ -349,10 +370,15 @@ class OverlayController(
   private fun ensureControlBar() {
     if (controlBarView != null) return
 
-    val (_, screenH) = getRealScreenSize()
+    val (screenW, screenH) = getRealScreenSize()
+    val savedBar = ConfigStorage.loadControlBarState(context)
+    isVertical = savedBar.isVertical
+    isCollapsed = savedBar.isCollapsed
+    val maxX = (screenW - (48 * density).toInt()).coerceAtLeast(0)
+    val maxY = (screenH - (48 * density).toInt()).coerceAtLeast(0)
     val params = createOverlayParams(
-      x = (16 * density).toInt(),
-      y = (screenH * 0.24f).toInt(),
+      x = (savedBar.x ?: (16 * density).toInt()).coerceIn(0, maxX),
+      y = (savedBar.y ?: (screenH * 0.24f).toInt()).coerceIn(0, maxY),
       touchable = true,
     )
 
@@ -376,7 +402,13 @@ class OverlayController(
     ).apply {
       contentDescription = "Mover panel flotante"
     }
-    attachDraggableTouchListener(dragHandle, params, targetView = bar, canDrag = { true })
+    attachDraggableTouchListener(
+      touchView = dragHandle,
+      params = params,
+      targetView = bar,
+      canDrag = { true },
+      onDragEnd = { persistControlBarState() },
+    )
 
     val playBtn = OverlayIconButton(
       context = context,
@@ -443,6 +475,7 @@ class OverlayController(
       setOnClickListener {
         isVertical = !isVertical
         applyControlBarState()
+        persistControlBarState()
       }
     }
 
@@ -456,6 +489,7 @@ class OverlayController(
       setOnClickListener {
         isCollapsed = !isCollapsed
         applyControlBarState()
+        persistControlBarState()
       }
     }
 
