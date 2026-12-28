@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.autoclicker.app.data.AutoClickStateHolder
 import com.autoclicker.app.ui.theme.AutoClickerTheme
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    AutoClickStateHolder.initPersistence(this)
 
     enableEdgeToEdge()
     setContent {

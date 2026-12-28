@@ -46,6 +46,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
 
   override fun onServiceConnected() {
     super.onServiceConnected()
+    AutoClickStateHolder.initPersistence(this)
     overlayController = OverlayController(this)
     AutoClickStateHolder.setServiceEnabled(true)
     registerScreenOffReceiver()

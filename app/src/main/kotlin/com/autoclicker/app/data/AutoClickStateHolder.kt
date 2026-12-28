@@ -81,8 +81,25 @@ object AutoClickStateHolder {
     _targetCount.value = count.coerceIn(1, AutoClickConfig.MAX_TARGETS)
   }
 
+  private var configPersistenceListener: ((AutoClickConfig) -> Unit)? = null
+  private var initializedFromStorage = false
+
+  fun initPersistence(context: Context) {
+    if (!initializedFromStorage) {
+      _config.value = ConfigStorage.load(context)
+      initializedFromStorage = true
+    }
+    val appContext = context.applicationContext
+    configPersistenceListener = { updated -> ConfigStorage.save(appContext, updated) }
+  }
+
   fun updateConfig(transform: (AutoClickConfig) -> AutoClickConfig) {
-    _config.update(transform)
+    var updated = _config.value
+    _config.update { current ->
+      updated = transform(current)
+      updated
+    }
+    configPersistenceListener?.invoke(updated)
   }
 
   fun sendCommand(command: ServiceCommand) {
