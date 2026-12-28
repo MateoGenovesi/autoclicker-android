@@ -15,6 +15,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.autoclicker.app.R
 import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.AutoClickStateHolder
 import com.autoclicker.app.data.ClickMode
@@ -61,33 +62,23 @@ class OverlayController(
   private var isVertical = false
   private var isCollapsed = false
   private var lastClickCount = 0L
+  private var lastCountdownSeconds = 0
+  private var currentOverlayMode: ClickMode? = null
 
   fun show() {
     if (isVisible) return
     isVisible = true
     ensureControlBar()
-    if (targets.isEmpty()) {
-      val currentMode = AutoClickStateHolder.config.value.mode
-      val savedPositions = ConfigStorage.loadTargetPositions(context, currentMode)
-      val isMulti = currentMode == ClickMode.MULTI_POINT
-      val positionsToRestore = if (isMulti) {
-        savedPositions.take(AutoClickConfig.MAX_TARGETS)
-      } else {
-        savedPositions.take(1)
-      }
-      if (positionsToRestore.isEmpty()) {
-        addTargetInternal()
-      } else {
-        positionsToRestore.forEach { (x, y) ->
-          addTargetInternal(savedX = x, savedY = y)
-        }
-      }
+    val currentMode = AutoClickStateHolder.config.value.mode
+    if (targets.isEmpty() || currentOverlayMode != currentMode) {
+      restoreTargetsForMode(currentMode)
     } else {
       targets.forEach { entry ->
         if (entry.view.parent == null) {
           windowManager.addView(entry.view, entry.params)
         }
       }
+      currentOverlayMode = currentMode
     }
     applyControlBarState()
     AutoClickStateHolder.setOverlayVisible(true)
@@ -97,14 +88,11 @@ class OverlayController(
   fun hide() {
     if (!isVisible) return
     isVisible = false
+    lastCountdownSeconds = 0
     setClickingMode(false)
 
-    targets.forEach { entry ->
-      if (entry.view.parent != null) {
-        runCatching { windowManager.removeView(entry.view) }
-      }
-    }
-    targets.clear()
+    clearTargets()
+    currentOverlayMode = null
 
     controlBarView?.let { bar ->
       if (bar.parent != null) {
@@ -150,23 +138,52 @@ class OverlayController(
 
   fun syncMode(mode: ClickMode) {
     if (!isVisible) return
-    if (mode == ClickMode.SINGLE_POINT && targets.size > 1) {
-      while (targets.size > 1) {
-        val removed = targets.removeAt(targets.lastIndex)
-        if (removed.view.parent != null) {
-          runCatching { windowManager.removeView(removed.view) }
-        }
+    val previousMode = currentOverlayMode
+    if (OverlayStateLogic.shouldReloadTargetsForMode(previousMode, mode, targets.isEmpty())) {
+      if (previousMode != null && targets.isNotEmpty()) {
+        persistTargetPositions(previousMode)
       }
-      AutoClickStateHolder.setTargetCount(1)
+      restoreTargetsForMode(mode)
+      AutoClickStateHolder.setTargetCount(targets.size)
     }
     applyControlBarState()
   }
 
+  private fun restoreTargetsForMode(mode: ClickMode) {
+    clearTargets()
+    val savedPositions = ConfigStorage.loadTargetPositions(context, mode)
+    val positionsToRestore = OverlayStateLogic.selectPositionsToRestore(mode, savedPositions)
+    if (positionsToRestore.isEmpty()) {
+      addTargetInternal()
+    } else {
+      positionsToRestore.forEach { (x, y) ->
+        addTargetInternal(savedX = x, savedY = y)
+      }
+    }
+    currentOverlayMode = mode
+  }
+
+  private fun clearTargets() {
+    targets.forEach { entry ->
+      if (entry.view.parent != null) {
+        runCatching { windowManager.removeView(entry.view) }
+      }
+    }
+    targets.clear()
+  }
+
   fun setClickingMode(clicking: Boolean) {
     isClicking = clicking
+    if (!clicking) {
+      lastCountdownSeconds = 0
+    }
     playPauseButton?.kind = if (clicking) IconKind.PAUSE else IconKind.PLAY
     playPauseButton?.accentColor = if (clicking) accentRose else accentCyan
-    playPauseButton?.contentDescription = if (clicking) "Pausar toques" else "Iniciar toques"
+    playPauseButton?.contentDescription = if (clicking) {
+      context.getString(R.string.overlay_cd_pause)
+    } else {
+      context.getString(R.string.overlay_cd_start)
+    }
     addTargetButton?.isEnabled = !clicking
     addTargetButton?.alpha = if (clicking) 0.32f else 1f
     removeTargetButton?.isEnabled = !clicking && targets.size > 1
@@ -198,16 +215,26 @@ class OverlayController(
 
   fun updateClickCount(count: Long) {
     lastClickCount = count
-    if (!isCollapsed) {
-      counterTextView?.setTextColor(textPrimary)
-      counterTextView?.text = count.toString()
-    }
+    lastCountdownSeconds = 0
+    applyCounterDisplay()
   }
 
   fun updateCountdown(secondsRemaining: Int) {
-    if (!isCollapsed) {
-      counterTextView?.setTextColor(accentRose)
-      counterTextView?.text = "${secondsRemaining}s"
+    lastCountdownSeconds = secondsRemaining.coerceAtLeast(0)
+    applyCounterDisplay()
+  }
+
+  private fun applyCounterDisplay() {
+    val counter = counterTextView ?: return
+    val display = OverlayStateLogic.resolveCounterDisplay(
+      isCollapsed = isCollapsed,
+      countdownSeconds = lastCountdownSeconds,
+      clickCount = lastClickCount,
+    )
+    counter.visibility = if (display.visible) View.VISIBLE else View.GONE
+    if (display.visible) {
+      counter.setTextColor(if (display.isCountdown) accentRose else textPrimary)
+      counter.text = display.text
     }
   }
 
@@ -283,16 +310,17 @@ class OverlayController(
     removeTargetButton?.visibility = expandedMultiVisibility
     removeTargetButton?.isEnabled = !isClicking && targets.size > 1
     removeTargetButton?.alpha = if (isClicking || targets.size <= 1) 0.32f else 1f
-    counterTextView?.visibility = expandedVisibility
-    if (!isCollapsed) {
-      counterTextView?.text = lastClickCount.toString()
-    }
+    applyCounterDisplay()
     rotateButton?.visibility = expandedVisibility
     closeButton?.visibility = expandedVisibility
 
     rotateButton?.kind = if (isVertical) IconKind.ORIENT_HORIZONTAL else IconKind.ORIENT_VERTICAL
     collapseButton?.kind = if (isCollapsed) IconKind.EXPAND else IconKind.COLLAPSE
-    collapseButton?.contentDescription = if (isCollapsed) "Expandir barra" else "Contraer barra"
+    collapseButton?.contentDescription = if (isCollapsed) {
+      context.getString(R.string.overlay_cd_expand_bar)
+    } else {
+      context.getString(R.string.overlay_cd_collapse_bar)
+    }
     dragHandleButton?.kind = if (isVertical) IconKind.DRAG_HANDLE_H else IconKind.DRAG_HANDLE_V
 
     // Clamp bar inside screen bounds after size/orientation change
@@ -306,10 +334,9 @@ class OverlayController(
     }
   }
 
-  private fun persistTargetPositions() {
-    val currentMode = AutoClickStateHolder.config.value.mode
+  private fun persistTargetPositions(mode: ClickMode = currentOverlayMode ?: AutoClickStateHolder.config.value.mode) {
     val positions = targets.map { it.params.x to it.params.y }
-    ConfigStorage.saveTargetPositions(context, currentMode, positions)
+    ConfigStorage.saveTargetPositions(context, mode, positions)
   }
 
   private fun persistControlBarState() {
@@ -353,7 +380,7 @@ class OverlayController(
       reticleSizeDp = config.reticleSizeDp
       opacityPercent = config.reticleOpacityPercent
       isRunningMode = isClicking
-      contentDescription = "Mira de toque $index"
+      contentDescription = context.getString(R.string.overlay_cd_target, index)
     }
 
     attachDraggableTouchListener(
@@ -400,7 +427,7 @@ class OverlayController(
       accentColor = iconMuted,
       filledCircle = false,
     ).apply {
-      contentDescription = "Mover panel flotante"
+      contentDescription = context.getString(R.string.overlay_cd_drag_panel)
     }
     attachDraggableTouchListener(
       touchView = dragHandle,
@@ -416,7 +443,7 @@ class OverlayController(
       accentColor = accentCyan,
       filledCircle = true,
     ).apply {
-      contentDescription = "Iniciar toques"
+      contentDescription = context.getString(R.string.overlay_cd_start)
       setOnClickListener {
         if (isClicking) {
           AutoClickStateHolder.sendCommand(ServiceCommand.StopClicking)
@@ -432,7 +459,7 @@ class OverlayController(
       accentColor = textPrimary,
       filledCircle = false,
     ).apply {
-      contentDescription = "Agregar punto"
+      contentDescription = context.getString(R.string.overlay_cd_add_target)
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.AddTarget)
       }
@@ -444,7 +471,7 @@ class OverlayController(
       accentColor = textPrimary,
       filledCircle = false,
     ).apply {
-      contentDescription = "Quitar último punto"
+      contentDescription = context.getString(R.string.overlay_cd_remove_target)
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.RemoveLastTarget)
       }
@@ -471,7 +498,7 @@ class OverlayController(
       accentColor = iconMuted,
       filledCircle = false,
     ).apply {
-      contentDescription = "Cambiar orientación"
+      contentDescription = context.getString(R.string.overlay_cd_rotate)
       setOnClickListener {
         isVertical = !isVertical
         applyControlBarState()
@@ -485,7 +512,7 @@ class OverlayController(
       accentColor = iconMuted,
       filledCircle = false,
     ).apply {
-      contentDescription = "Contraer barra"
+      contentDescription = context.getString(R.string.overlay_cd_collapse_bar)
       setOnClickListener {
         isCollapsed = !isCollapsed
         applyControlBarState()
@@ -499,7 +526,7 @@ class OverlayController(
       accentColor = Color.argb(225, 251, 113, 133),
       filledCircle = false,
     ).apply {
-      contentDescription = "Cerrar panel flotante"
+      contentDescription = context.getString(R.string.overlay_cd_close_panel)
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.HideOverlay)
       }

@@ -35,8 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.autoclicker.app.R
 import com.autoclicker.app.ui.main.AutoClickerUiState
 import com.autoclicker.app.ui.theme.NumericReadoutStyle
 import com.autoclicker.app.ui.theme.StatusActiveColor
@@ -85,9 +87,9 @@ fun BottomControlBar(
               )
               Text(
                 text = if (uiState.countdownSeconds > 0) {
-                  "Iniciando en ${uiState.countdownSeconds} s"
+                  stringResource(R.string.bottom_starting_in, uiState.countdownSeconds)
                 } else {
-                  "En ejecución"
+                  stringResource(R.string.bottom_running)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = StatusActiveColor,
@@ -95,9 +97,13 @@ fun BottomControlBar(
             }
             Text(
               text = if (uiState.countdownSeconds > 0) {
-                "Cuenta regresiva"
+                stringResource(R.string.bottom_countdown_label)
               } else {
-                "${uiState.completedClicks} toques · ${uiState.targetCount} mira(s)"
+                stringResource(
+                  R.string.bottom_clicks_and_targets,
+                  uiState.completedClicks,
+                  uiState.targetCount,
+                )
               },
               style = NumericReadoutStyle.copy(
                 fontSize = MaterialTheme.typography.labelLarge.fontSize,
@@ -128,7 +134,7 @@ fun BottomControlBar(
               )
               Spacer(modifier = Modifier.width(8.dp))
               Text(
-                text = "Activar servicio de Accesibilidad",
+                text = stringResource(R.string.bottom_enable_accessibility),
                 style = MaterialTheme.typography.labelLarge,
               )
             }
@@ -152,7 +158,7 @@ fun BottomControlBar(
               )
               Spacer(modifier = Modifier.width(8.dp))
               Text(
-                text = "Detener toques",
+                text = stringResource(R.string.bottom_stop_clicking),
                 style = MaterialTheme.typography.labelLarge,
               )
             }
@@ -189,9 +195,9 @@ fun BottomControlBar(
               Spacer(modifier = Modifier.width(8.dp))
               Text(
                 text = if (uiState.isOverlayVisible) {
-                  "Ocultar panel flotante"
+                  stringResource(R.string.bottom_hide_overlay)
                 } else {
-                  "Mostrar panel flotante"
+                  stringResource(R.string.bottom_show_overlay)
                 },
                 style = MaterialTheme.typography.labelLarge,
               )

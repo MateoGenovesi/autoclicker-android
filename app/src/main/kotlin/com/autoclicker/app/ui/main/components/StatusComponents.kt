@@ -57,8 +57,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.autoclicker.app.R
 import com.autoclicker.app.ui.theme.StatusActiveColor
 import com.autoclicker.app.ui.theme.StatusWarningColor
 
@@ -110,19 +112,19 @@ fun ServiceStatusPill(
 ) {
   val (label, dotColor, bgColor, borderColor) = when {
     isClicking -> StatusBadgeColors(
-      label = "Activo",
+      label = stringResource(R.string.status_active),
       dot = StatusActiveColor,
       background = StatusActiveColor.copy(alpha = 0.14f),
       border = StatusActiveColor.copy(alpha = 0.35f),
     )
     isEnabled -> StatusBadgeColors(
-      label = "Listo",
+      label = stringResource(R.string.status_ready),
       dot = StatusActiveColor,
       background = StatusActiveColor.copy(alpha = 0.10f),
       border = StatusActiveColor.copy(alpha = 0.24f),
     )
     else -> StatusBadgeColors(
-      label = "Sin permiso",
+      label = stringResource(R.string.status_no_permission),
       dot = StatusWarningColor,
       background = StatusWarningColor.copy(alpha = 0.12f),
       border = StatusWarningColor.copy(alpha = 0.30f),
@@ -213,9 +215,9 @@ fun PermissionsSection(
     else -> MaterialTheme.colorScheme.primary
   }
   val summaryText = when {
-    !isAccessibilityEnabled -> "Permiso de Accesibilidad requerido"
-    allReady -> "Todo listo para usar"
-    else -> "Accesibilidad activa · Batería opcional"
+    !isAccessibilityEnabled -> stringResource(R.string.permissions_summary_missing)
+    allReady -> stringResource(R.string.permissions_summary_ready)
+    else -> stringResource(R.string.permissions_summary_partial)
   }
 
   Surface(
@@ -264,7 +266,7 @@ fun PermissionsSection(
 
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "Permisos del sistema",
+            text = stringResource(R.string.permissions_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
           )
@@ -277,7 +279,11 @@ fun PermissionsSection(
 
         Icon(
           imageVector = Icons.Rounded.ExpandMore,
-          contentDescription = if (isExpanded) "Contraer permisos" else "Expandir permisos",
+          contentDescription = if (isExpanded) {
+            stringResource(R.string.permissions_cd_collapse)
+          } else {
+            stringResource(R.string.permissions_cd_expand)
+          },
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier
             .size(20.dp)
@@ -316,16 +322,16 @@ fun PermissionsSection(
             )
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Accesibilidad",
+                text = stringResource(R.string.permissions_accessibility_title),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Text(
                 text = if (isAccessibilityEnabled) {
-                  "Permiso concedido para toques y overlay."
+                  stringResource(R.string.permissions_accessibility_granted)
                 } else {
-                  "Requerido para simular toques sobre otras apps."
+                  stringResource(R.string.permissions_accessibility_missing)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -336,7 +342,11 @@ fun PermissionsSection(
               shape = RoundedCornerShape(10.dp),
             ) {
               Text(
-                text = if (isAccessibilityEnabled) "Ajustes" else "Activar",
+                text = if (isAccessibilityEnabled) {
+                  stringResource(R.string.permissions_action_settings)
+                } else {
+                  stringResource(R.string.permissions_action_enable)
+                },
                 style = MaterialTheme.typography.labelLarge,
               )
             }
@@ -350,7 +360,7 @@ fun PermissionsSection(
               border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
             ) {
               Text(
-                text = "Desactivar servicio y liberar memoria",
+                text = stringResource(R.string.permissions_disable_service),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.error,
               )
@@ -381,14 +391,18 @@ fun PermissionsSection(
                       modifier = Modifier.size(16.dp),
                     )
                     Text(
-                      text = "¿Bloqueado en Android 13+?",
+                      text = stringResource(R.string.permissions_restricted_title),
                       style = MaterialTheme.typography.labelMedium,
                       color = MaterialTheme.colorScheme.onSurface,
                     )
                   }
                   TextButton(onClick = { showRestrictedHelp = !showRestrictedHelp }) {
                     Text(
-                      text = if (showRestrictedHelp) "Ocultar" else "Ver cómo",
+                      text = if (showRestrictedHelp) {
+                        stringResource(R.string.permissions_restricted_hide)
+                      } else {
+                        stringResource(R.string.permissions_restricted_show)
+                      },
                       style = MaterialTheme.typography.labelMedium,
                     )
                   }
@@ -397,7 +411,7 @@ fun PermissionsSection(
                 AnimatedVisibility(visible = showRestrictedHelp) {
                   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                      text = "Si instalaste el APK manualmente: Información de la app → menú ⋮ → Permitir configuración restringida, y volvé a Accesibilidad.",
+                      text = stringResource(R.string.permissions_restricted_body),
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -405,7 +419,7 @@ fun PermissionsSection(
                       onClick = onOpenAppInfoSettings,
                       shape = RoundedCornerShape(10.dp),
                     ) {
-                      Text("Abrir Info de la app")
+                      Text(stringResource(R.string.permissions_open_app_info))
                     }
                   }
                 }
@@ -433,16 +447,16 @@ fun PermissionsSection(
             )
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Segundo plano sin límites",
+                text = stringResource(R.string.permissions_battery_title),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Text(
                 text = if (isBatteryOptimizationIgnored) {
-                  "Optimización de batería desactivada."
+                  stringResource(R.string.permissions_battery_granted)
                 } else {
-                  "Evita cortes en sesiones largas."
+                  stringResource(R.string.permissions_battery_missing)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -454,7 +468,7 @@ fun PermissionsSection(
                 shape = RoundedCornerShape(10.dp),
               ) {
                 Text(
-                  text = "Permitir",
+                  text = stringResource(R.string.permissions_action_allow),
                   style = MaterialTheme.typography.labelLarge,
                 )
               }
@@ -465,13 +479,13 @@ fun PermissionsSection(
               ) {
                 Icon(
                   imageVector = Icons.Rounded.CheckCircle,
-                  contentDescription = "Permitido",
+                  contentDescription = stringResource(R.string.permissions_battery_allowed_cd),
                   tint = StatusActiveColor,
                   modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(2.dp))
                 Text(
-                  text = "Listo",
+                  text = stringResource(R.string.status_ready),
                   style = MaterialTheme.typography.labelMedium,
                   color = StatusActiveColor,
                 )
