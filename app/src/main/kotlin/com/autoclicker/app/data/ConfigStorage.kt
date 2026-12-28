@@ -10,6 +10,7 @@ object ConfigStorage {
   private const val KEY_PRESS_DURATION_MS = "press_duration_ms"
   private const val KEY_REPEAT_COUNT = "repeat_count"
   private const val KEY_NATURAL_VARIATION = "natural_variation"
+  private const val KEY_TARGET_POSITIONS = "target_positions"
 
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -39,5 +40,22 @@ object ConfigStorage {
       .putInt(KEY_REPEAT_COUNT, config.repeatCount)
       .putBoolean(KEY_NATURAL_VARIATION, config.naturalVariation)
       .apply()
+  }
+
+  fun loadTargetPositions(context: Context): List<Pair<Int, Int>> {
+    val raw = prefs(context).getString(KEY_TARGET_POSITIONS, null) ?: return emptyList()
+    if (raw.isBlank()) return emptyList()
+    return raw.split(';').mapNotNull { entry ->
+      val parts = entry.split(',')
+      if (parts.size != 2) return@mapNotNull null
+      val x = parts[0].toIntOrNull() ?: return@mapNotNull null
+      val y = parts[1].toIntOrNull() ?: return@mapNotNull null
+      x to y
+    }
+  }
+
+  fun saveTargetPositions(context: Context, positions: List<Pair<Int, Int>>) {
+    val encoded = positions.joinToString(";") { (x, y) -> "$x,$y" }
+    prefs(context).edit().putString(KEY_TARGET_POSITIONS, encoded).apply()
   }
 }

@@ -19,6 +19,7 @@ import android.widget.TextView
 import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.AutoClickStateHolder
 import com.autoclicker.app.data.ClickMode
+import com.autoclicker.app.data.ConfigStorage
 import com.autoclicker.app.data.ServiceCommand
 import kotlin.math.abs
 
@@ -66,7 +67,20 @@ class OverlayController(
     isVisible = true
     ensureControlBar()
     if (targets.isEmpty()) {
-      addTargetInternal()
+      val savedPositions = ConfigStorage.loadTargetPositions(context)
+      val isMulti = AutoClickStateHolder.config.value.mode == ClickMode.MULTI_POINT
+      val positionsToRestore = if (isMulti) {
+        savedPositions.take(AutoClickConfig.MAX_TARGETS)
+      } else {
+        savedPositions.take(1)
+      }
+      if (positionsToRestore.isEmpty()) {
+        addTargetInternal()
+      } else {
+        positionsToRestore.forEach { (x, y) ->
+          addTargetInternal(savedX = x, savedY = y)
+        }
+      }
     } else {
       targets.forEach { entry ->
         if (entry.view.parent == null) {
@@ -116,6 +130,7 @@ class OverlayController(
     if (!isVisible || isClicking) return
     if (targets.size >= AutoClickConfig.MAX_TARGETS) return
     addTargetInternal()
+    persistTargetPositions()
     AutoClickStateHolder.setTargetCount(targets.size)
     applyControlBarState()
   }
@@ -127,6 +142,7 @@ class OverlayController(
     if (removed.view.parent != null) {
       runCatching { windowManager.removeView(removed.view) }
     }
+    persistTargetPositions()
     AutoClickStateHolder.setTargetCount(targets.size)
     applyControlBarState()
   }
@@ -254,17 +270,27 @@ class OverlayController(
     }
   }
 
+  private fun persistTargetPositions() {
+    val positions = targets.map { it.params.x to it.params.y }
+    ConfigStorage.saveTargetPositions(context, positions)
+  }
+
   @SuppressLint("ClickableViewAccessibility")
-  private fun addTargetInternal() {
+  private fun addTargetInternal(
+    savedX: Int? = null,
+    savedY: Int? = null,
+  ) {
     val (screenW, screenH) = getRealScreenSize()
     val index = targets.size + 1
     val reticleSizePx = (64 * density).toInt()
     val halfSizePx = reticleSizePx / 2
+    val maxX = (screenW - reticleSizePx).coerceAtLeast(0)
+    val maxY = (screenH - reticleSizePx).coerceAtLeast(0)
     val offsetStep = (targets.size * 42 * density).toInt()
-    val initialX = (screenW / 2 - halfSizePx + (offsetStep % (126 * density).toInt()))
-      .coerceIn(0, (screenW - reticleSizePx).coerceAtLeast(0))
-    val initialY = (screenH / 2 - halfSizePx + offsetStep)
-      .coerceIn((80 * density).toInt(), (screenH - (150 * density).toInt()).coerceAtLeast((80 * density).toInt()))
+    val initialX = (savedX ?: (screenW / 2 - halfSizePx + (offsetStep % (126 * density).toInt())))
+      .coerceIn(0, maxX)
+    val initialY = (savedY ?: (screenH / 2 - halfSizePx + offsetStep))
+      .coerceIn(0, maxY)
 
     val params = createOverlayParams(
       x = initialX,
@@ -277,7 +303,12 @@ class OverlayController(
       contentDescription = "Mira de toque $index"
     }
 
-    attachDraggableTouchListener(view, params, canDrag = { !isClicking })
+    attachDraggableTouchListener(
+      touchView = view,
+      params = params,
+      canDrag = { !isClicking },
+      onDragEnd = { persistTargetPositions() },
+    )
     targets.add(TargetEntry(view, params))
     windowManager.addView(view, params)
   }
@@ -471,10 +502,8 @@ class OverlayController(
       gravity = Gravity.TOP or Gravity.START
       this.x = x
       this.y = y
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        layoutInDisplayCutoutMode =
-          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-      }
+      layoutInDisplayCutoutMode =
+        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
   }
 
@@ -484,6 +513,7 @@ class OverlayController(
     params: WindowManager.LayoutParams,
     targetView: View = touchView,
     canDrag: () -> Boolean,
+    onDragEnd: (() -> Unit)? = null,
   ) {
     var startX = 0
     var startY = 0
@@ -522,6 +552,8 @@ class OverlayController(
         MotionEvent.ACTION_UP -> {
           if (!moved) {
             touchView.performClick()
+          } else {
+            onDragEnd?.invoke()
           }
           true
         }
@@ -530,16 +562,9 @@ class OverlayController(
     }
   }
 
-  @Suppress("DEPRECATION")
   fun getRealScreenSize(): Pair<Int, Int> {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      val bounds = windowManager.currentWindowMetrics.bounds
-      bounds.width() to bounds.height()
-    } else {
-      val dm = android.util.DisplayMetrics()
-      windowManager.defaultDisplay.getRealMetrics(dm)
-      dm.widthPixels to dm.heightPixels
-    }
+    val bounds = windowManager.currentWindowMetrics.bounds
+    return bounds.width() to bounds.height()
   }
 
   private enum class IconKind {

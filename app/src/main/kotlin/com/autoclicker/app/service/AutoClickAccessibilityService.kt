@@ -115,7 +115,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
   private fun registerScreenOffReceiver() {
     if (screenOffReceiverRegistered) return
     val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
-    registerReceiver(screenOffReceiver, filter)
+    registerReceiver(screenOffReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
     screenOffReceiverRegistered = true
   }
 
