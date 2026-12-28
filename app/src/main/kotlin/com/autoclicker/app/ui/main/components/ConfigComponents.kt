@@ -28,9 +28,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Adjust
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.FilterCenterFocus
 import androidx.compose.material.icons.rounded.Grain
+import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,6 +59,7 @@ import com.autoclicker.app.data.ClickMode
 import com.autoclicker.app.ui.main.AutoClickerUiState
 import com.autoclicker.app.ui.theme.NumericReadoutStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 @Composable
@@ -175,6 +179,7 @@ fun TimingConfigCard(
   onIntervalChange: (Long) -> Unit,
   onPressDurationChange: (Long) -> Unit,
   onRepeatCountChange: (Int) -> Unit,
+  onStartDelayChange: (Int) -> Unit,
   onNaturalVariationChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -398,6 +403,75 @@ fun TimingConfigCard(
 
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+      // Cuenta regresiva al iniciar
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val delayPresets = listOf(0, 3, 5, 10)
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Timer,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = "Cuenta regresiva al iniciar",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+          Text(
+            text = if (config.startDelaySeconds == 0) "Sin espera" else "${config.startDelaySeconds} s",
+            style = NumericReadoutStyle,
+            color = if (config.startDelaySeconds == 0) {
+              MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+              MaterialTheme.colorScheme.primary
+            },
+          )
+        }
+
+        Slider(
+          value = config.startDelaySeconds.toFloat(),
+          onValueChange = { raw ->
+            val stepped = raw.roundToInt().coerceIn(
+              AutoClickConfig.MIN_START_DELAY_SECONDS,
+              AutoClickConfig.MAX_START_DELAY_SECONDS,
+            )
+            onStartDelayChange(stepped)
+          },
+          valueRange = AutoClickConfig.MIN_START_DELAY_SECONDS.toFloat()..AutoClickConfig.MAX_START_DELAY_SECONDS.toFloat(),
+          steps = (AutoClickConfig.MAX_START_DELAY_SECONDS - AutoClickConfig.MIN_START_DELAY_SECONDS - 1).coerceAtLeast(0),
+          colors = SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          ),
+        )
+
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          delayPresets.forEach { preset ->
+            CompactOptionPill(
+              label = if (preset == 0) "Sin espera" else "$preset s",
+              selected = config.startDelaySeconds == preset,
+              onClick = { onStartDelayChange(preset) },
+            )
+          }
+        }
+      }
+
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
       // Variación natural
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -454,6 +528,124 @@ fun TimingConfigCard(
         Switch(
           checked = config.naturalVariation,
           onCheckedChange = onNaturalVariationChange,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+fun ReticleConfigCard(
+  config: AutoClickConfig,
+  onReticleSizeChange: (Int) -> Unit,
+  onReticleOpacityChange: (Int) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    modifier = modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Column(
+      modifier = Modifier.padding(18.dp),
+      verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+      // Tamaño de mira
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.FilterCenterFocus,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = "Tamaño de la mira",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+          Text(
+            text = "${config.reticleSizeDp} dp",
+            style = NumericReadoutStyle,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+
+        Slider(
+          value = config.reticleSizeDp.toFloat(),
+          onValueChange = { raw ->
+            val stepped = ((raw / 4f).roundToInt() * 4).coerceIn(
+              AutoClickConfig.MIN_RETICLE_SIZE_DP,
+              AutoClickConfig.MAX_RETICLE_SIZE_DP,
+            )
+            onReticleSizeChange(stepped)
+          },
+          valueRange = AutoClickConfig.MIN_RETICLE_SIZE_DP.toFloat()..AutoClickConfig.MAX_RETICLE_SIZE_DP.toFloat(),
+          colors = SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          ),
+        )
+      }
+
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+      // Opacidad de mira
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Opacity,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = "Opacidad de la mira",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+          Text(
+            text = "${config.reticleOpacityPercent}%",
+            style = NumericReadoutStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+
+        Slider(
+          value = config.reticleOpacityPercent.toFloat(),
+          onValueChange = { raw ->
+            val stepped = ((raw / 5f).roundToInt() * 5).coerceIn(
+              AutoClickConfig.MIN_RETICLE_OPACITY_PERCENT,
+              AutoClickConfig.MAX_RETICLE_OPACITY_PERCENT,
+            )
+            onReticleOpacityChange(stepped)
+          },
+          valueRange = AutoClickConfig.MIN_RETICLE_OPACITY_PERCENT.toFloat()..AutoClickConfig.MAX_RETICLE_OPACITY_PERCENT.toFloat(),
+          colors = SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+          ),
         )
       }
     }

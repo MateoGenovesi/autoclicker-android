@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import com.autoclicker.app.data.AutoClickConfig
 
 class TargetReticleView(
   context: Context,
@@ -77,11 +78,37 @@ class TargetReticleView(
     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
   }
 
+  var reticleSizeDp: Int = AutoClickConfig.DEFAULT_RETICLE_SIZE_DP
+    set(value) {
+      val clamped = value.coerceIn(
+        AutoClickConfig.MIN_RETICLE_SIZE_DP,
+        AutoClickConfig.MAX_RETICLE_SIZE_DP,
+      )
+      if (field != clamped) {
+        field = clamped
+        requestLayout()
+        invalidate()
+      }
+    }
+
+  var opacityPercent: Int = AutoClickConfig.DEFAULT_RETICLE_OPACITY_PERCENT
+    set(value) {
+      val clamped = value.coerceIn(
+        AutoClickConfig.MIN_RETICLE_OPACITY_PERCENT,
+        AutoClickConfig.MAX_RETICLE_OPACITY_PERCENT,
+      )
+      if (field != clamped) {
+        field = clamped
+        updateEffectiveAlpha()
+        invalidate()
+      }
+    }
+
   var isRunningMode: Boolean = false
     set(value) {
       if (field != value) {
         field = value
-        alpha = if (value) 0.62f else 1.0f
+        updateEffectiveAlpha()
         val accent = if (value) runningAccent else idleAccent
         outerRingPaint.color = accent
         haloPaint.color = if (value) {
@@ -99,6 +126,11 @@ class TargetReticleView(
         invalidate()
       }
     }
+
+  private fun updateEffectiveAlpha() {
+    val baseAlpha = opacityPercent / 100f
+    alpha = if (isRunningMode) baseAlpha * 0.62f else baseAlpha
+  }
 
   fun triggerPulse() {
     pulseAnimator?.cancel()
@@ -120,19 +152,20 @@ class TargetReticleView(
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    val sizePx = (64f * density).toInt()
+    val sizePx = (reticleSizeDp * density).toInt()
     setMeasuredDimension(sizePx, sizePx)
   }
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    val scale = (reticleSizeDp / AutoClickConfig.DEFAULT_RETICLE_SIZE_DP.toFloat()).coerceIn(0.75f, 1.35f)
     val cx = width / 2f
     val cy = height / 2f
-    val baseRadius = (width.coerceAtMost(height) / 2f) - (10f * density)
+    val baseRadius = (width.coerceAtMost(height) / 2f) - (10f * density * scale)
 
     // Subtle tap ripple expanding when a click fires
     if (pulseProgress > 0f && pulseProgress < 1f) {
-      val rippleRadius = baseRadius + (9f * density * pulseProgress)
+      val rippleRadius = baseRadius + (9f * density * scale * pulseProgress)
       pulsePaint.alpha = ((1f - pulseProgress) * 210f).toInt().coerceIn(0, 255)
       canvas.drawCircle(cx, cy, rippleRadius, pulsePaint)
     }
@@ -149,15 +182,16 @@ class TargetReticleView(
     canvas.drawLine(cx, cy - tickOuter, cx, cy - tickInner, tickPaint)
     canvas.drawLine(cx, cy + tickInner, cx, cy + tickOuter, tickPaint)
 
-    canvas.drawCircle(cx, cy, 2.8f * density, centerDotPaint)
+    canvas.drawCircle(cx, cy, 2.8f * density * scale, centerDotPaint)
 
     // Crisp index badge on top-right edge
-    val badgeRadius = 9f * density
+    val badgeRadius = 9f * density * scale
     val badgeX = cx + baseRadius * 0.74f
     val badgeY = cy - baseRadius * 0.74f
     canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeBgPaint)
     canvas.drawCircle(badgeX, badgeY, badgeRadius, badgeStrokePaint)
 
+    badgeTextPaint.textSize = 10.5f * density * scale
     val textOffset = (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
     canvas.drawText(targetId.toString(), badgeX, badgeY - textOffset, badgeTextPaint)
   }

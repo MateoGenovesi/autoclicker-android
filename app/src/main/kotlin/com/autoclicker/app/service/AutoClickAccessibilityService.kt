@@ -86,6 +86,16 @@ class AutoClickAccessibilityService : AccessibilityService() {
           layoutDirty = true
         }
     }
+
+    serviceScope.launch {
+      AutoClickStateHolder.config
+        .map { it.reticleSizeDp to it.reticleOpacityPercent }
+        .distinctUntilChanged()
+        .collectLatest { (sizeDp, opacityPercent) ->
+          overlayController?.applyReticleAppearance(sizeDp, opacityPercent)
+          layoutDirty = true
+        }
+    }
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
@@ -145,8 +155,18 @@ class AutoClickAccessibilityService : AccessibilityService() {
     layoutDirty = true
 
     clickingJob = serviceScope.launch {
-      // Pequeña pausa para asegurar que WindowManager aplique FLAG_NOT_TOUCHABLE en los objetivos
-      delay(65L)
+      val initialDelaySeconds = AutoClickStateHolder.config.value.startDelaySeconds
+      if (initialDelaySeconds > 0) {
+        for (remaining in initialDelaySeconds downTo 1) {
+          if (!isActive) return@launch
+          controller.updateCountdown(remaining)
+          delay(1_000L)
+        }
+        controller.updateClickCount(0L)
+      } else {
+        // Pequeña pausa para asegurar que WindowManager aplique FLAG_NOT_TOUCHABLE en los objetivos
+        delay(65L)
+      }
 
       var cachedCoordinates: List<Pair<Float, Float>> = emptyList()
       var cachedScreenSize: Pair<Int, Int> = 0 to 0
@@ -206,6 +226,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
     clickingJob = null
     AutoClickStateHolder.setClicking(false)
     overlayController?.setClickingMode(false)
+    overlayController?.updateClickCount(AutoClickStateHolder.completedClicks.value)
   }
 
   private suspend fun dispatchTap(

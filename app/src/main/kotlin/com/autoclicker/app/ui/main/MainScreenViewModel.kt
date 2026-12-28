@@ -102,6 +102,30 @@ class MainScreenViewModel : ViewModel() {
     AutoClickStateHolder.updateConfig { it.copy(naturalVariation = enabled) }
   }
 
+  fun setReticleSizeDp(sizeDp: Int) {
+    val clamped = sizeDp.coerceIn(
+      AutoClickConfig.MIN_RETICLE_SIZE_DP,
+      AutoClickConfig.MAX_RETICLE_SIZE_DP,
+    )
+    AutoClickStateHolder.updateConfig { it.copy(reticleSizeDp = clamped) }
+  }
+
+  fun setReticleOpacityPercent(opacityPercent: Int) {
+    val clamped = opacityPercent.coerceIn(
+      AutoClickConfig.MIN_RETICLE_OPACITY_PERCENT,
+      AutoClickConfig.MAX_RETICLE_OPACITY_PERCENT,
+    )
+    AutoClickStateHolder.updateConfig { it.copy(reticleOpacityPercent = clamped) }
+  }
+
+  fun setStartDelaySeconds(delaySeconds: Int) {
+    val clamped = delaySeconds.coerceIn(
+      AutoClickConfig.MIN_START_DELAY_SECONDS,
+      AutoClickConfig.MAX_START_DELAY_SECONDS,
+    )
+    AutoClickStateHolder.updateConfig { it.copy(startDelaySeconds = clamped) }
+  }
+
   fun toggleOverlay() {
     if (uiState.value.isOverlayVisible) {
       AutoClickStateHolder.sendCommand(ServiceCommand.HideOverlay)

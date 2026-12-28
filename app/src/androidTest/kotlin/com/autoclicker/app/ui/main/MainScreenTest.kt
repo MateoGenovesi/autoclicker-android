@@ -29,7 +29,10 @@ class MainScreenTest {
           onIntervalChange = {},
           onPressDurationChange = {},
           onRepeatCountChange = {},
+          onStartDelayChange = {},
           onNaturalVariationChange = {},
+          onReticleSizeChange = {},
+          onReticleOpacityChange = {},
           onToggleOverlay = {},
           onStopClicking = {},
         )

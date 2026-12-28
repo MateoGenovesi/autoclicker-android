@@ -198,7 +198,35 @@ class OverlayController(
   fun updateClickCount(count: Long) {
     lastClickCount = count
     if (!isCollapsed) {
+      counterTextView?.setTextColor(textPrimary)
       counterTextView?.text = count.toString()
+    }
+  }
+
+  fun updateCountdown(secondsRemaining: Int) {
+    if (!isCollapsed) {
+      counterTextView?.setTextColor(accentRose)
+      counterTextView?.text = "${secondsRemaining}s"
+    }
+  }
+
+  fun applyReticleAppearance(sizeDp: Int, opacityPercent: Int) {
+    val (screenW, screenH) = getRealScreenSize()
+    val sizePx = (sizeDp * density).toInt()
+    val maxX = (screenW - sizePx).coerceAtLeast(0)
+    val maxY = (screenH - sizePx).coerceAtLeast(0)
+    targets.forEach { entry ->
+      entry.view.reticleSizeDp = sizeDp
+      entry.view.opacityPercent = opacityPercent
+      val newX = entry.params.x.coerceIn(0, maxX)
+      val newY = entry.params.y.coerceIn(0, maxY)
+      if (newX != entry.params.x || newY != entry.params.y) {
+        entry.params.x = newX
+        entry.params.y = newY
+      }
+      if (entry.view.parent != null) {
+        runCatching { windowManager.updateViewLayout(entry.view, entry.params) }
+      }
     }
   }
 
@@ -283,7 +311,8 @@ class OverlayController(
   ) {
     val (screenW, screenH) = getRealScreenSize()
     val index = targets.size + 1
-    val reticleSizePx = (64 * density).toInt()
+    val config = AutoClickStateHolder.config.value
+    val reticleSizePx = (config.reticleSizeDp * density).toInt()
     val halfSizePx = reticleSizePx / 2
     val maxX = (screenW - reticleSizePx).coerceAtLeast(0)
     val maxY = (screenH - reticleSizePx).coerceAtLeast(0)
@@ -300,6 +329,8 @@ class OverlayController(
     )
 
     val view = TargetReticleView(context, index).apply {
+      reticleSizeDp = config.reticleSizeDp
+      opacityPercent = config.reticleOpacityPercent
       isRunningMode = isClicking
       contentDescription = "Mira de toque $index"
     }

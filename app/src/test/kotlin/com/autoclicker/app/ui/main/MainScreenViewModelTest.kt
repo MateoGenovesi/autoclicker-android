@@ -65,4 +65,46 @@ class MainScreenViewModelTest {
     assertEquals("1 s", AutoClickTiming.formatDurationLabel(1000L))
     assertEquals("1.5 s", AutoClickTiming.formatDurationLabel(1500L))
   }
+
+  @Test
+  fun setReticleSizeDp_clampsWithinAllowedBounds() = runTest {
+    val viewModel = MainScreenViewModel()
+    viewModel.setReticleSizeDp(10)
+    assertEquals(AutoClickConfig.MIN_RETICLE_SIZE_DP, AutoClickStateHolder.config.value.reticleSizeDp)
+
+    viewModel.setReticleSizeDp(200)
+    assertEquals(AutoClickConfig.MAX_RETICLE_SIZE_DP, AutoClickStateHolder.config.value.reticleSizeDp)
+  }
+
+  @Test
+  fun setReticleOpacityPercent_clampsWithinAllowedBounds() = runTest {
+    val viewModel = MainScreenViewModel()
+    viewModel.setReticleOpacityPercent(0)
+    assertEquals(
+      AutoClickConfig.MIN_RETICLE_OPACITY_PERCENT,
+      AutoClickStateHolder.config.value.reticleOpacityPercent,
+    )
+
+    viewModel.setReticleOpacityPercent(150)
+    assertEquals(
+      AutoClickConfig.MAX_RETICLE_OPACITY_PERCENT,
+      AutoClickStateHolder.config.value.reticleOpacityPercent,
+    )
+  }
+
+  @Test
+  fun setStartDelaySeconds_clampsWithinAllowedBounds() = runTest {
+    val viewModel = MainScreenViewModel()
+    viewModel.setStartDelaySeconds(-3)
+    assertEquals(
+      AutoClickConfig.MIN_START_DELAY_SECONDS,
+      AutoClickStateHolder.config.value.startDelaySeconds,
+    )
+
+    viewModel.setStartDelaySeconds(60)
+    assertEquals(
+      AutoClickConfig.MAX_START_DELAY_SECONDS,
+      AutoClickStateHolder.config.value.startDelaySeconds,
+    )
+  }
 }

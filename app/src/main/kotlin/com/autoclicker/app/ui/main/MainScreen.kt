@@ -38,6 +38,7 @@ import com.autoclicker.app.ui.main.components.BottomControlBar
 import com.autoclicker.app.ui.main.components.ModeSelectorCard
 import com.autoclicker.app.ui.main.components.PermissionsSection
 import com.autoclicker.app.ui.main.components.QuickGuideCard
+import com.autoclicker.app.ui.main.components.ReticleConfigCard
 import com.autoclicker.app.ui.main.components.SectionLabel
 import com.autoclicker.app.ui.main.components.ServiceStatusPill
 import com.autoclicker.app.ui.main.components.TimingConfigCard
@@ -65,7 +66,10 @@ fun MainScreen(
     onIntervalChange = viewModel::setIntervalMs,
     onPressDurationChange = viewModel::setPressDurationMs,
     onRepeatCountChange = viewModel::setRepeatCount,
+    onStartDelayChange = viewModel::setStartDelaySeconds,
     onNaturalVariationChange = viewModel::setNaturalVariation,
+    onReticleSizeChange = viewModel::setReticleSizeDp,
+    onReticleOpacityChange = viewModel::setReticleOpacityPercent,
     onToggleOverlay = viewModel::toggleOverlay,
     onStopClicking = viewModel::stopClicking,
     modifier = modifier,
@@ -84,7 +88,10 @@ internal fun MainScreenContent(
   onIntervalChange: (Long) -> Unit,
   onPressDurationChange: (Long) -> Unit,
   onRepeatCountChange: (Int) -> Unit,
+  onStartDelayChange: (Int) -> Unit,
   onNaturalVariationChange: (Boolean) -> Unit,
+  onReticleSizeChange: (Int) -> Unit,
+  onReticleOpacityChange: (Int) -> Unit,
   onToggleOverlay: () -> Unit,
   onStopClicking: () -> Unit,
   modifier: Modifier = Modifier,
@@ -160,7 +167,17 @@ internal fun MainScreenContent(
           onIntervalChange = onIntervalChange,
           onPressDurationChange = onPressDurationChange,
           onRepeatCountChange = onRepeatCountChange,
+          onStartDelayChange = onStartDelayChange,
           onNaturalVariationChange = onNaturalVariationChange,
+        )
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(text = "Mira")
+        ReticleConfigCard(
+          config = uiState.config,
+          onReticleSizeChange = onReticleSizeChange,
+          onReticleOpacityChange = onReticleOpacityChange,
         )
       }
 
@@ -220,7 +237,10 @@ private fun MainScreenDarkPreview() {
       onIntervalChange = {},
       onPressDurationChange = {},
       onRepeatCountChange = {},
+      onStartDelayChange = {},
       onNaturalVariationChange = {},
+      onReticleSizeChange = {},
+      onReticleOpacityChange = {},
       onToggleOverlay = {},
       onStopClicking = {},
     )
@@ -245,7 +265,10 @@ private fun MainScreenLightPreview() {
       onIntervalChange = {},
       onPressDurationChange = {},
       onRepeatCountChange = {},
+      onStartDelayChange = {},
       onNaturalVariationChange = {},
+      onReticleSizeChange = {},
+      onReticleOpacityChange = {},
       onToggleOverlay = {},
       onStopClicking = {},
     )

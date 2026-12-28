@@ -20,6 +20,9 @@ data class AutoClickConfig(
   val pressDurationMs: Long = 45L,
   val repeatCount: Int = 0, // 0 = infinito
   val naturalVariation: Boolean = false,
+  val reticleSizeDp: Int = DEFAULT_RETICLE_SIZE_DP,
+  val reticleOpacityPercent: Int = DEFAULT_RETICLE_OPACITY_PERCENT,
+  val startDelaySeconds: Int = DEFAULT_START_DELAY_SECONDS,
 ) {
   companion object {
     const val MIN_INTERVAL_MS = 50L
@@ -27,6 +30,15 @@ data class AutoClickConfig(
     const val MIN_PRESS_DURATION_MS = 25L
     const val MAX_PRESS_DURATION_MS = 300L
     const val MAX_TARGETS = 10
+    const val DEFAULT_RETICLE_SIZE_DP = 64
+    const val MIN_RETICLE_SIZE_DP = 40
+    const val MAX_RETICLE_SIZE_DP = 96
+    const val DEFAULT_RETICLE_OPACITY_PERCENT = 100
+    const val MIN_RETICLE_OPACITY_PERCENT = 20
+    const val MAX_RETICLE_OPACITY_PERCENT = 100
+    const val DEFAULT_START_DELAY_SECONDS = 0
+    const val MIN_START_DELAY_SECONDS = 0
+    const val MAX_START_DELAY_SECONDS = 10
   }
 }
 
