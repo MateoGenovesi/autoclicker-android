@@ -55,8 +55,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.autoclicker.app.R
 import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.AutoClickTiming
 import com.autoclicker.app.data.ClickMode
@@ -99,14 +101,14 @@ fun ModeSelectorCard(
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       ModeSegmentItem(
-        label = "Un punto",
+        label = stringResource(R.string.mode_single_point),
         icon = Icons.Rounded.Adjust,
         selected = selectedMode == ClickMode.SINGLE_POINT,
         onClick = { onModeSelected(ClickMode.SINGLE_POINT) },
         modifier = Modifier.weight(1f),
       )
       ModeSegmentItem(
-        label = "Multi-punto",
+        label = stringResource(R.string.mode_multi_point),
         icon = Icons.Rounded.Grain,
         selected = selectedMode == ClickMode.MULTI_POINT,
         onClick = { onModeSelected(ClickMode.MULTI_POINT) },
@@ -224,7 +226,7 @@ fun TimingConfigCard(
               modifier = Modifier.size(18.dp),
             )
             Text(
-              text = "Intervalo",
+              text = stringResource(R.string.config_interval_title),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -302,7 +304,7 @@ fun TimingConfigCard(
               modifier = Modifier.size(18.dp),
             )
             Text(
-              text = "Duración del toque",
+              text = stringResource(R.string.config_press_duration_title),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -335,7 +337,7 @@ fun TimingConfigCard(
       // Límite de repeticiones
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-          text = "Repeticiones",
+          text = stringResource(R.string.config_repeats_title),
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -346,13 +348,13 @@ fun TimingConfigCard(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           CompactOptionPill(
-            label = "Infinito",
+            label = stringResource(R.string.config_repeats_infinite),
             leadingIcon = Icons.Rounded.AllInclusive,
             selected = config.repeatCount == 0,
             onClick = { onRepeatCountChange(0) },
           )
           CompactOptionPill(
-            label = "Fijo",
+            label = stringResource(R.string.config_repeats_fixed),
             selected = config.repeatCount > 0,
             onClick = {
               if (config.repeatCount == 0) onRepeatCountChange(50)
@@ -382,7 +384,10 @@ fun TimingConfigCard(
                 IconButton(
                   onClick = { onRepeatCountChange((config.repeatCount - 10).coerceAtLeast(10)) },
                 ) {
-                  Icon(Icons.Rounded.Remove, contentDescription = "Disminuir 10")
+                  Icon(
+                    Icons.Rounded.Remove,
+                    contentDescription = stringResource(R.string.config_repeats_decrease_cd),
+                  )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                   Text(
@@ -391,7 +396,7 @@ fun TimingConfigCard(
                     color = MaterialTheme.colorScheme.onSurface,
                   )
                   Text(
-                    text = "toques totales",
+                    text = stringResource(R.string.config_repeats_total_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -399,7 +404,10 @@ fun TimingConfigCard(
                 IconButton(
                   onClick = { onRepeatCountChange(config.repeatCount + 10) },
                 ) {
-                  Icon(Icons.Rounded.Add, contentDescription = "Aumentar 10")
+                  Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.config_repeats_increase_cd),
+                  )
                 }
               }
             }
@@ -441,13 +449,17 @@ fun TimingConfigCard(
               modifier = Modifier.size(18.dp),
             )
             Text(
-              text = "Cuenta regresiva al iniciar",
+              text = stringResource(R.string.config_start_delay_title),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
           }
           Text(
-            text = if (config.startDelaySeconds == 0) "Sin espera" else "${config.startDelaySeconds} s",
+            text = if (config.startDelaySeconds == 0) {
+              stringResource(R.string.config_start_delay_none)
+            } else {
+              stringResource(R.string.config_start_delay_seconds, config.startDelaySeconds)
+            },
             style = NumericReadoutStyle,
             color = if (config.startDelaySeconds == 0) {
               MaterialTheme.colorScheme.onSurfaceVariant
@@ -481,7 +493,11 @@ fun TimingConfigCard(
         ) {
           delayPresets.forEach { preset ->
             CompactOptionPill(
-              label = if (preset == 0) "Sin espera" else "$preset s",
+              label = if (preset == 0) {
+                stringResource(R.string.config_start_delay_none)
+              } else {
+                stringResource(R.string.config_start_delay_seconds, preset)
+              },
               selected = config.startDelaySeconds == preset,
               onClick = { onStartDelayChange(preset) },
             )
@@ -531,13 +547,13 @@ fun TimingConfigCard(
 
           Column {
             Text(
-              text = "Variación natural",
+              text = stringResource(R.string.config_natural_variation_title),
               style = MaterialTheme.typography.bodyMedium,
               fontWeight = FontWeight.Medium,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "Pequeña variación en tiempo y posición.",
+              text = stringResource(R.string.config_natural_variation_subtitle),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -643,7 +659,7 @@ fun ReticleConfigCard(
             )
           }
           Text(
-            text = "Vista previa",
+            text = stringResource(R.string.reticle_preview_label),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
@@ -671,7 +687,7 @@ fun ReticleConfigCard(
               modifier = Modifier.size(18.dp),
             )
             Text(
-              text = "Tamaño de la mira",
+              text = stringResource(R.string.reticle_size_title),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -721,7 +737,7 @@ fun ReticleConfigCard(
               modifier = Modifier.size(18.dp),
             )
             Text(
-              text = "Opacidad de la mira",
+              text = stringResource(R.string.reticle_opacity_title),
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -833,13 +849,13 @@ fun QuickGuideCard(
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
-        text = "Cómo empezar",
+        text = stringResource(R.string.guide_title),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
-      GuideStepRow(number = "1", text = "Activá el servicio de Accesibilidad.")
-      GuideStepRow(number = "2", text = "Mostrá el panel flotante y abrí tu app o juego.")
-      GuideStepRow(number = "3", text = "Ubicá la mira y presioná Play en la barra.")
+      GuideStepRow(number = "1", text = stringResource(R.string.guide_step_1))
+      GuideStepRow(number = "2", text = stringResource(R.string.guide_step_2))
+      GuideStepRow(number = "3", text = stringResource(R.string.guide_step_3))
     }
   }
 }

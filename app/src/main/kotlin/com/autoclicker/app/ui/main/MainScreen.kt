@@ -25,12 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.autoclicker.app.R
 import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.ClickMode
 import com.autoclicker.app.ui.main.components.AppBrandMark
@@ -108,7 +110,7 @@ internal fun MainScreenContent(
           ) {
             AppBrandMark()
             Text(
-              text = "AutoClicker",
+              text = stringResource(R.string.app_name),
               style = MaterialTheme.typography.titleLarge,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -153,7 +155,7 @@ internal fun MainScreenContent(
       )
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(text = "Modo")
+        SectionLabel(text = stringResource(R.string.section_mode))
         ModeSelectorCard(
           selectedMode = uiState.config.mode,
           onModeSelected = onModeSelected,
@@ -161,7 +163,7 @@ internal fun MainScreenContent(
       }
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(text = "Configuración")
+        SectionLabel(text = stringResource(R.string.section_config))
         TimingConfigCard(
           uiState = uiState,
           onIntervalChange = onIntervalChange,
@@ -173,7 +175,7 @@ internal fun MainScreenContent(
       }
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(text = "Mira")
+        SectionLabel(text = stringResource(R.string.section_reticle))
         ReticleConfigCard(
           config = uiState.config,
           onReticleSizeChange = onReticleSizeChange,

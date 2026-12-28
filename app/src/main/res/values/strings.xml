@@ -2,4 +2,90 @@
     <string name="app_name">AutoClicker</string>
     <string name="accessibility_service_label">AutoClicker — Toques automáticos</string>
     <string name="accessibility_service_description">Permite realizar toques automáticos en pantalla y mostrar el panel flotante de control sobre otras aplicaciones. No recopila datos ni lee el contenido de tu pantalla.</string>
+
+    <!-- Main screen sections -->
+    <string name="section_mode">Modo</string>
+    <string name="section_config">Configuración</string>
+    <string name="section_reticle">Mira</string>
+
+    <!-- Status pill -->
+    <string name="status_active">Activo</string>
+    <string name="status_ready">Listo</string>
+    <string name="status_no_permission">Sin permiso</string>
+
+    <!-- Permissions section -->
+    <string name="permissions_title">Permisos del sistema</string>
+    <string name="permissions_summary_missing">Permiso de Accesibilidad requerido</string>
+    <string name="permissions_summary_ready">Todo listo para usar</string>
+    <string name="permissions_summary_partial">Accesibilidad activa · Batería opcional</string>
+    <string name="permissions_cd_collapse">Contraer permisos</string>
+    <string name="permissions_cd_expand">Expandir permisos</string>
+    <string name="permissions_accessibility_title">Accesibilidad</string>
+    <string name="permissions_accessibility_granted">Permiso concedido para toques y overlay.</string>
+    <string name="permissions_accessibility_missing">Requerido para simular toques sobre otras apps.</string>
+    <string name="permissions_action_settings">Ajustes</string>
+    <string name="permissions_action_enable">Activar</string>
+    <string name="permissions_disable_service">Desactivar servicio y liberar memoria</string>
+    <string name="permissions_restricted_title">¿Bloqueado en Android 13+?</string>
+    <string name="permissions_restricted_hide">Ocultar</string>
+    <string name="permissions_restricted_show">Ver cómo</string>
+    <string name="permissions_restricted_body">Si instalaste el APK manualmente: Información de la app → menú ⋮ → Permitir configuración restringida, y volvé a Accesibilidad.</string>
+    <string name="permissions_open_app_info">Abrir Info de la app</string>
+    <string name="permissions_battery_title">Segundo plano sin límites</string>
+    <string name="permissions_battery_granted">Optimización de batería desactivada.</string>
+    <string name="permissions_battery_missing">Evita cortes en sesiones largas.</string>
+    <string name="permissions_action_allow">Permitir</string>
+    <string name="permissions_battery_allowed_cd">Permitido</string>
+
+    <!-- Bottom control bar -->
+    <string name="bottom_starting_in">Iniciando en %1$d s</string>
+    <string name="bottom_running">En ejecución</string>
+    <string name="bottom_countdown_label">Cuenta regresiva</string>
+    <string name="bottom_clicks_and_targets">%1$d toques · %2$d mira(s)</string>
+    <string name="bottom_enable_accessibility">Activar servicio de Accesibilidad</string>
+    <string name="bottom_stop_clicking">Detener toques</string>
+    <string name="bottom_hide_overlay">Ocultar panel flotante</string>
+    <string name="bottom_show_overlay">Mostrar panel flotante</string>
+
+    <!-- Mode selector -->
+    <string name="mode_single_point">Un punto</string>
+    <string name="mode_multi_point">Multi-punto</string>
+
+    <!-- Timing config -->
+    <string name="config_interval_title">Intervalo</string>
+    <string name="config_press_duration_title">Duración del toque</string>
+    <string name="config_repeats_title">Repeticiones</string>
+    <string name="config_repeats_infinite">Infinito</string>
+    <string name="config_repeats_fixed">Fijo</string>
+    <string name="config_repeats_decrease_cd">Disminuir 10</string>
+    <string name="config_repeats_increase_cd">Aumentar 10</string>
+    <string name="config_repeats_total_label">toques totales</string>
+    <string name="config_start_delay_title">Cuenta regresiva al iniciar</string>
+    <string name="config_start_delay_none">Sin espera</string>
+    <string name="config_start_delay_seconds">%1$d s</string>
+    <string name="config_natural_variation_title">Variación natural</string>
+    <string name="config_natural_variation_subtitle">Pequeña variación en tiempo y posición.</string>
+
+    <!-- Reticle config -->
+    <string name="reticle_preview_label">Vista previa</string>
+    <string name="reticle_size_title">Tamaño de la mira</string>
+    <string name="reticle_opacity_title">Opacidad de la mira</string>
+
+    <!-- Quick guide -->
+    <string name="guide_title">Cómo empezar</string>
+    <string name="guide_step_1">Activá el servicio de Accesibilidad.</string>
+    <string name="guide_step_2">Mostrá el panel flotante y abrí tu app o juego.</string>
+    <string name="guide_step_3">Ubicá la mira y presioná Play en la barra.</string>
+
+    <!-- Overlay accessibility descriptions -->
+    <string name="overlay_cd_pause">Pausar toques</string>
+    <string name="overlay_cd_start">Iniciar toques</string>
+    <string name="overlay_cd_expand_bar">Expandir barra</string>
+    <string name="overlay_cd_collapse_bar">Contraer barra</string>
+    <string name="overlay_cd_target">Mira de toque %1$d</string>
+    <string name="overlay_cd_drag_panel">Mover panel flotante</string>
+    <string name="overlay_cd_add_target">Agregar punto</string>
+    <string name="overlay_cd_remove_target">Quitar último punto</string>
+    <string name="overlay_cd_rotate">Cambiar orientación</string>
+    <string name="overlay_cd_close_panel">Cerrar panel flotante</string>
 </resources>

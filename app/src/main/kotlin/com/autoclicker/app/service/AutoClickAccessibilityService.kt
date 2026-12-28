@@ -11,19 +11,15 @@ import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 import com.autoclicker.app.data.AutoClickConfig
 import com.autoclicker.app.data.AutoClickStateHolder
-import com.autoclicker.app.data.AutoClickTiming
-import com.autoclicker.app.data.ClickMode
 import com.autoclicker.app.data.ServiceCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -155,71 +151,24 @@ class AutoClickAccessibilityService : AccessibilityService() {
     layoutDirty = true
 
     clickingJob = serviceScope.launch {
-      val initialDelaySeconds = AutoClickStateHolder.config.value.startDelaySeconds
-      if (initialDelaySeconds > 0) {
-        for (remaining in initialDelaySeconds downTo 1) {
-          if (!isActive) return@launch
+      val runner = AutoClickLoopRunner(
+        getConfig = { AutoClickStateHolder.config.value },
+        getTargetCoordinates = controller::getTargetScreenCoordinates,
+        getScreenSize = controller::getRealScreenSize,
+        isLayoutDirty = { layoutDirty },
+        clearLayoutDirty = { layoutDirty = false },
+        onCountdown = { remaining ->
           AutoClickStateHolder.setCountdownSeconds(remaining)
-          controller.updateCountdown(remaining)
-          delay(1_000L)
-        }
-        AutoClickStateHolder.setCountdownSeconds(0)
-        controller.updateClickCount(0L)
-      } else {
-        AutoClickStateHolder.setCountdownSeconds(0)
-        // Pequeña pausa para asegurar que WindowManager aplique FLAG_NOT_TOUCHABLE en los objetivos
-        delay(65L)
-      }
-
-      var cachedCoordinates: List<Pair<Float, Float>> = emptyList()
-      var cachedScreenSize: Pair<Int, Int> = 0 to 0
-      var targetIndex = 0
-
-      while (isActive) {
-        val config = AutoClickStateHolder.config.value
-
-        // Cache coordinates and screen size while clicking; only re-read after layout changes.
-        if (layoutDirty || cachedCoordinates.isEmpty() || cachedScreenSize.first == 0) {
-          cachedCoordinates = controller.getTargetScreenCoordinates()
-          cachedScreenSize = controller.getRealScreenSize()
-          layoutDirty = false
-        }
-        if (cachedCoordinates.isEmpty()) break
-
-        val currentIndex = when (config.mode) {
-          ClickMode.SINGLE_POINT -> 0
-          ClickMode.MULTI_POINT -> targetIndex % cachedCoordinates.size
-        }
-        val point = cachedCoordinates[currentIndex]
-        targetIndex++
-
-        val (rawTapX, rawTapY) = AutoClickTiming.computeTapCoordinates(
-          xPx = point.first,
-          yPx = point.second,
-          config = config,
-        )
-        val (screenW, screenH) = cachedScreenSize
-        val tapX = rawTapX.coerceIn(1f, (screenW - 1).coerceAtLeast(1).toFloat())
-        val tapY = rawTapY.coerceIn(1f, (screenH - 1).coerceAtLeast(1).toFloat())
-        val pressDuration = AutoClickTiming.computePressDurationMs(config)
-
-        // Skip continuous pulse animation on fast intervals to save GPU/battery.
-        if (config.intervalMs >= PULSE_MIN_INTERVAL_MS) {
-          controller.pulseTarget(currentIndex)
-        }
-        dispatchTap(tapX, tapY, pressDuration)
-
-        val total = AutoClickStateHolder.incrementClickCount()
-        controller.updateClickCount(total)
-
-        if (config.repeatCount > 0 && total >= config.repeatCount) {
-          break
-        }
-
-        val nextDelay = AutoClickTiming.computeNextDelayMs(config)
-        delay(nextDelay)
-      }
-
+          if (remaining > 0) {
+            controller.updateCountdown(remaining)
+          }
+        },
+        onClickCount = controller::updateClickCount,
+        onPulseTarget = controller::pulseTarget,
+        dispatchTap = ::dispatchTap,
+        incrementClickCount = AutoClickStateHolder::incrementClickCount,
+      )
+      runner.run()
       stopClickingLoop()
     }
   }
@@ -266,9 +215,5 @@ class AutoClickAccessibilityService : AccessibilityService() {
     if (!dispatched && continuation.isActive) {
       continuation.resume(false)
     }
-  }
-
-  private companion object {
-    const val PULSE_MIN_INTERVAL_MS = 180L
   }
 }
