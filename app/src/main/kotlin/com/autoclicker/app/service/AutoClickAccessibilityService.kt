@@ -107,10 +107,11 @@ class AutoClickAccessibilityService : AccessibilityService() {
         val coordinates = controller.getTargetScreenCoordinates()
         if (coordinates.isEmpty()) break
 
-        val point = when (config.mode) {
-          ClickMode.SINGLE_POINT -> coordinates.first()
-          ClickMode.MULTI_POINT -> coordinates[targetIndex % coordinates.size]
+        val currentIndex = when (config.mode) {
+          ClickMode.SINGLE_POINT -> 0
+          ClickMode.MULTI_POINT -> targetIndex % coordinates.size
         }
+        val point = coordinates[currentIndex]
         targetIndex++
 
         val (rawTapX, rawTapY) = AutoClickTiming.computeTapCoordinates(
@@ -123,6 +124,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
         val tapY = rawTapY.coerceIn(1f, (screenH - 1).coerceAtLeast(1).toFloat())
         val pressDuration = AutoClickTiming.computePressDurationMs(config)
 
+        controller.pulseTarget(currentIndex)
         dispatchTap(tapX, tapY, pressDuration)
 
         val total = AutoClickStateHolder.incrementClickCount()

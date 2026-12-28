@@ -28,22 +28,37 @@ class OverlayController(
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private val density = context.resources.displayMetrics.density
 
+  // Palette synced with AutoClickerTheme
+  private val barSurfaceColor = Color.argb(238, 14, 20, 28)   // #EE0E141C
+  private val barStrokeColor = Color.argb(58, 241, 245, 249)  // subtle slate hairline
+  private val accentCyan = Color.rgb(56, 189, 248)            // #38BDF8
+  private val accentRose = Color.rgb(244, 63, 94)             // #F43F5E
+  private val textPrimary = Color.rgb(241, 245, 249)          // #F1F5F9
+  private val iconMuted = Color.argb(200, 148, 163, 184)      // #94A3B8
+
   private data class TargetEntry(
     val view: TargetReticleView,
     val params: WindowManager.LayoutParams,
   )
 
   private val targets = mutableListOf<TargetEntry>()
-  private var controlBarView: View? = null
+  private var controlBarView: LinearLayout? = null
   private var controlBarParams: WindowManager.LayoutParams? = null
 
+  private var dragHandleButton: OverlayIconButton? = null
   private var playPauseButton: OverlayIconButton? = null
   private var addTargetButton: OverlayIconButton? = null
   private var removeTargetButton: OverlayIconButton? = null
+  private var rotateButton: OverlayIconButton? = null
+  private var collapseButton: OverlayIconButton? = null
+  private var closeButton: OverlayIconButton? = null
   private var counterTextView: TextView? = null
+  private var dividerView: View? = null
 
   private var isClicking = false
   private var isVisible = false
+  private var isVertical = false
+  private var isCollapsed = false
 
   fun show() {
     if (isVisible) return
@@ -58,7 +73,7 @@ class OverlayController(
         }
       }
     }
-    updateTargetControlsVisibility()
+    applyControlBarState()
     AutoClickStateHolder.setOverlayVisible(true)
     AutoClickStateHolder.setTargetCount(targets.size)
   }
@@ -82,10 +97,15 @@ class OverlayController(
     }
     controlBarView = null
     controlBarParams = null
+    dragHandleButton = null
     playPauseButton = null
     addTargetButton = null
     removeTargetButton = null
+    rotateButton = null
+    collapseButton = null
+    closeButton = null
     counterTextView = null
+    dividerView = null
 
     AutoClickStateHolder.setOverlayVisible(false)
     AutoClickStateHolder.setTargetCount(1)
@@ -96,7 +116,7 @@ class OverlayController(
     if (targets.size >= AutoClickConfig.MAX_TARGETS) return
     addTargetInternal()
     AutoClickStateHolder.setTargetCount(targets.size)
-    updateTargetControlsVisibility()
+    applyControlBarState()
   }
 
   fun removeLastTarget() {
@@ -107,7 +127,7 @@ class OverlayController(
       runCatching { windowManager.removeView(removed.view) }
     }
     AutoClickStateHolder.setTargetCount(targets.size)
-    updateTargetControlsVisibility()
+    applyControlBarState()
   }
 
   fun syncMode(mode: ClickMode) {
@@ -121,17 +141,18 @@ class OverlayController(
       }
       AutoClickStateHolder.setTargetCount(1)
     }
-    updateTargetControlsVisibility()
+    applyControlBarState()
   }
 
   fun setClickingMode(clicking: Boolean) {
     isClicking = clicking
     playPauseButton?.kind = if (clicking) IconKind.PAUSE else IconKind.PLAY
-    playPauseButton?.accentColor = if (clicking) Color.rgb(255, 82, 108) else Color.rgb(0, 210, 255)
+    playPauseButton?.accentColor = if (clicking) accentRose else accentCyan
+    playPauseButton?.contentDescription = if (clicking) "Pausar toques" else "Iniciar toques"
     addTargetButton?.isEnabled = !clicking
-    addTargetButton?.alpha = if (clicking) 0.35f else 1f
+    addTargetButton?.alpha = if (clicking) 0.32f else 1f
     removeTargetButton?.isEnabled = !clicking && targets.size > 1
-    removeTargetButton?.alpha = if (clicking || targets.size <= 1) 0.35f else 1f
+    removeTargetButton?.alpha = if (clicking || targets.size <= 1) 0.32f else 1f
 
     // Crucial: while clicking, targets must be FLAG_NOT_TOUCHABLE so dispatchGesture
     // taps pass directly through to the app underneath.
@@ -151,6 +172,12 @@ class OverlayController(
     }
   }
 
+  fun pulseTarget(index: Int) {
+    if (targets.isEmpty()) return
+    val entry = targets[index % targets.size]
+    entry.view.triggerPulse()
+  }
+
   fun updateClickCount(count: Long) {
     counterTextView?.text = count.toString()
   }
@@ -159,24 +186,78 @@ class OverlayController(
     return targets.map { it.view.centerOnScreen() }
   }
 
-  private fun updateTargetControlsVisibility() {
+  private fun applyControlBarState() {
+    val bar = controlBarView ?: return
+    val params = controlBarParams ?: return
     val isMulti = AutoClickStateHolder.config.value.mode == ClickMode.MULTI_POINT
-    val visibility = if (isMulti) View.VISIBLE else View.GONE
-    addTargetButton?.visibility = visibility
-    removeTargetButton?.visibility = visibility
+
+    bar.orientation = if (isVertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+    val hPad = (if (isVertical) 6 else 8) * density
+    val vPad = (if (isVertical) 8 else 6) * density
+    bar.setPadding(hPad.toInt(), vPad.toInt(), hPad.toInt(), vPad.toInt())
+
+    // Update hairline divider orientation
+    dividerView?.let { div ->
+      val lp = div.layoutParams as? LinearLayout.LayoutParams
+      if (lp != null) {
+        if (isVertical) {
+          lp.width = (20 * density).toInt()
+          lp.height = (1 * density).toInt().coerceAtLeast(1)
+          lp.topMargin = (3 * density).toInt()
+          lp.bottomMargin = (3 * density).toInt()
+          lp.marginStart = 0
+          lp.marginEnd = 0
+        } else {
+          lp.width = (1 * density).toInt().coerceAtLeast(1)
+          lp.height = (18 * density).toInt()
+          lp.marginStart = (4 * density).toInt()
+          lp.marginEnd = (4 * density).toInt()
+          lp.topMargin = 0
+          lp.bottomMargin = 0
+        }
+        div.layoutParams = lp
+      }
+      div.visibility = if (isCollapsed) View.GONE else View.VISIBLE
+    }
+
+    val expandedMultiVisibility = if (!isCollapsed && isMulti) View.VISIBLE else View.GONE
+    val expandedVisibility = if (!isCollapsed) View.VISIBLE else View.GONE
+
+    addTargetButton?.visibility = expandedMultiVisibility
+    removeTargetButton?.visibility = expandedMultiVisibility
     removeTargetButton?.isEnabled = !isClicking && targets.size > 1
-    removeTargetButton?.alpha = if (isClicking || targets.size <= 1) 0.35f else 1f
+    removeTargetButton?.alpha = if (isClicking || targets.size <= 1) 0.32f else 1f
+    counterTextView?.visibility = expandedVisibility
+    rotateButton?.visibility = expandedVisibility
+    closeButton?.visibility = expandedVisibility
+
+    rotateButton?.kind = if (isVertical) IconKind.ORIENT_HORIZONTAL else IconKind.ORIENT_VERTICAL
+    collapseButton?.kind = if (isCollapsed) IconKind.EXPAND else IconKind.COLLAPSE
+    collapseButton?.contentDescription = if (isCollapsed) "Expandir barra" else "Contraer barra"
+    dragHandleButton?.kind = if (isVertical) IconKind.DRAG_HANDLE_H else IconKind.DRAG_HANDLE_V
+
+    // Clamp bar inside screen bounds after size/orientation change
+    if (bar.parent != null) {
+      val (screenW, screenH) = getRealScreenSize()
+      val estimatedMaxX = (screenW - (48 * density).toInt()).coerceAtLeast(0)
+      val estimatedMaxY = (screenH - (48 * density).toInt()).coerceAtLeast(0)
+      params.x = params.x.coerceIn(0, estimatedMaxX)
+      params.y = params.y.coerceIn(0, estimatedMaxY)
+      runCatching { windowManager.updateViewLayout(bar, params) }
+    }
   }
 
   @SuppressLint("ClickableViewAccessibility")
   private fun addTargetInternal() {
     val (screenW, screenH) = getRealScreenSize()
     val index = targets.size + 1
-    val offsetStep = (targets.size * 38 * density).toInt()
-    val initialX = (screenW / 2 - (29 * density).toInt() + (offsetStep % (120 * density).toInt()))
-      .coerceIn(0, (screenW - (58 * density).toInt()).coerceAtLeast(0))
-    val initialY = (screenH / 2 - (29 * density).toInt() + offsetStep)
-      .coerceIn((80 * density).toInt(), (screenH - (140 * density).toInt()).coerceAtLeast((80 * density).toInt()))
+    val reticleSizePx = (64 * density).toInt()
+    val halfSizePx = reticleSizePx / 2
+    val offsetStep = (targets.size * 42 * density).toInt()
+    val initialX = (screenW / 2 - halfSizePx + (offsetStep % (126 * density).toInt()))
+      .coerceIn(0, (screenW - reticleSizePx).coerceAtLeast(0))
+    val initialY = (screenH / 2 - halfSizePx + offsetStep)
+      .coerceIn((80 * density).toInt(), (screenH - (150 * density).toInt()).coerceAtLeast((80 * density).toInt()))
 
     val params = createOverlayParams(
       x = initialX,
@@ -186,6 +267,7 @@ class OverlayController(
 
     val view = TargetReticleView(context, index).apply {
       isRunningMode = isClicking
+      contentDescription = "Mira de toque $index"
     }
 
     attachDraggableTouchListener(view, params, canDrag = { !isClicking })
@@ -206,33 +288,33 @@ class OverlayController(
 
     val bar = LinearLayout(context).apply {
       orientation = LinearLayout.HORIZONTAL
-      gravity = Gravity.CENTER_VERTICAL
-      val hPad = (10 * density).toInt()
-      val vPad = (8 * density).toInt()
-      setPadding(hPad, vPad, hPad, vPad)
+      gravity = Gravity.CENTER
       background = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 28 * density
-        setColor(Color.argb(236, 20, 24, 34))
-        setStroke((1.2f * density).toInt(), Color.argb(65, 255, 255, 255))
+        setColor(barSurfaceColor)
+        setStroke((1.1f * density).toInt().coerceAtLeast(1), barStrokeColor)
       }
-      elevation = 10 * density
+      elevation = 12 * density
     }
 
     val dragHandle = OverlayIconButton(
       context = context,
-      kind = IconKind.DRAG_HANDLE,
-      accentColor = Color.argb(180, 200, 210, 225),
+      kind = IconKind.DRAG_HANDLE_V,
+      accentColor = iconMuted,
       filledCircle = false,
-    )
+    ).apply {
+      contentDescription = "Mover panel flotante"
+    }
     attachDraggableTouchListener(dragHandle, params, targetView = bar, canDrag = { true })
 
     val playBtn = OverlayIconButton(
       context = context,
       kind = IconKind.PLAY,
-      accentColor = Color.rgb(0, 210, 255),
+      accentColor = accentCyan,
       filledCircle = true,
     ).apply {
+      contentDescription = "Iniciar toques"
       setOnClickListener {
         if (isClicking) {
           AutoClickStateHolder.sendCommand(ServiceCommand.StopClicking)
@@ -245,9 +327,10 @@ class OverlayController(
     val addBtn = OverlayIconButton(
       context = context,
       kind = IconKind.ADD,
-      accentColor = Color.WHITE,
+      accentColor = textPrimary,
       filledCircle = false,
     ).apply {
+      contentDescription = "Agregar punto"
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.AddTarget)
       }
@@ -256,9 +339,10 @@ class OverlayController(
     val removeBtn = OverlayIconButton(
       context = context,
       kind = IconKind.REMOVE,
-      accentColor = Color.WHITE,
+      accentColor = textPrimary,
       filledCircle = false,
     ).apply {
+      contentDescription = "Quitar último punto"
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.RemoveLastTarget)
       }
@@ -266,25 +350,58 @@ class OverlayController(
 
     val counter = TextView(context).apply {
       text = "0"
-      setTextColor(Color.rgb(210, 224, 240))
+      setTextColor(textPrimary)
       textSize = 12f
       typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-      val pad = (6 * density).toInt()
-      setPadding(pad, 0, pad, 0)
+      gravity = Gravity.CENTER
+      minWidth = (24 * density).toInt()
+      val pad = (4 * density).toInt()
+      setPadding(pad, pad, pad, pad)
+    }
+
+    val divider = View(context).apply {
+      setBackgroundColor(Color.argb(46, 241, 245, 249))
+    }
+
+    val rotateBtn = OverlayIconButton(
+      context = context,
+      kind = IconKind.ORIENT_VERTICAL,
+      accentColor = iconMuted,
+      filledCircle = false,
+    ).apply {
+      contentDescription = "Cambiar orientación"
+      setOnClickListener {
+        isVertical = !isVertical
+        applyControlBarState()
+      }
+    }
+
+    val collapseBtn = OverlayIconButton(
+      context = context,
+      kind = IconKind.COLLAPSE,
+      accentColor = iconMuted,
+      filledCircle = false,
+    ).apply {
+      contentDescription = "Contraer barra"
+      setOnClickListener {
+        isCollapsed = !isCollapsed
+        applyControlBarState()
+      }
     }
 
     val closeBtn = OverlayIconButton(
       context = context,
       kind = IconKind.CLOSE,
-      accentColor = Color.argb(210, 255, 130, 140),
+      accentColor = Color.argb(225, 251, 113, 133),
       filledCircle = false,
     ).apply {
+      contentDescription = "Cerrar panel flotante"
       setOnClickListener {
         AutoClickStateHolder.sendCommand(ServiceCommand.HideOverlay)
       }
     }
 
-    val spacer = (4 * density).toInt()
+    val spacer = (2 * density).toInt()
     fun addWithMargin(v: View) {
       val lp = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -292,6 +409,8 @@ class OverlayController(
       ).apply {
         marginStart = spacer
         marginEnd = spacer
+        topMargin = spacer
+        bottomMargin = spacer
       }
       bar.addView(v, lp)
     }
@@ -301,12 +420,20 @@ class OverlayController(
     addWithMargin(addBtn)
     addWithMargin(removeBtn)
     addWithMargin(counter)
+    bar.addView(divider, LinearLayout.LayoutParams((1 * density).toInt().coerceAtLeast(1), (18 * density).toInt()))
+    addWithMargin(rotateBtn)
+    addWithMargin(collapseBtn)
     addWithMargin(closeBtn)
 
+    dragHandleButton = dragHandle
     playPauseButton = playBtn
     addTargetButton = addBtn
     removeTargetButton = removeBtn
     counterTextView = counter
+    dividerView = divider
+    rotateButton = rotateBtn
+    collapseButton = collapseBtn
+    closeButton = closeBtn
 
     controlBarView = bar
     controlBarParams = params
@@ -409,11 +536,16 @@ class OverlayController(
   }
 
   private enum class IconKind {
-    DRAG_HANDLE,
+    DRAG_HANDLE_V,
+    DRAG_HANDLE_H,
     PLAY,
     PAUSE,
     ADD,
     REMOVE,
+    ORIENT_VERTICAL,
+    ORIENT_HORIZONTAL,
+    COLLAPSE,
+    EXPAND,
     CLOSE,
   }
 
@@ -424,6 +556,7 @@ class OverlayController(
     private val filledCircle: Boolean,
   ) : View(context) {
     private val density = resources.displayMetrics.density
+    private var pressedVisual = false
 
     var kind: IconKind = kind
       set(value) {
@@ -435,7 +568,7 @@ class OverlayController(
       set(value) {
         field = value
         circlePaint.color = value
-        iconPaint.color = if (filledCircle) Color.rgb(16, 20, 28) else value
+        iconPaint.color = if (filledCircle) Color.rgb(11, 15, 20) else value
         invalidate()
       }
 
@@ -444,22 +577,45 @@ class OverlayController(
       color = accentColor
     }
 
+    private val pressHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.FILL
+      color = Color.argb(38, 255, 255, 255)
+    }
+
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       style = Paint.Style.FILL_AND_STROKE
-      strokeWidth = 2.1f * density
+      strokeWidth = 1.9f * density
       strokeCap = Paint.Cap.ROUND
       strokeJoin = Paint.Join.ROUND
-      color = if (filledCircle) Color.rgb(16, 20, 28) else accentColor
+      color = if (filledCircle) Color.rgb(11, 15, 20) else accentColor
     }
 
     private val strokeOnlyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       style = Paint.Style.STROKE
-      strokeWidth = 2.1f * density
+      strokeWidth = 1.95f * density
       strokeCap = Paint.Cap.ROUND
-      color = if (filledCircle) Color.rgb(16, 20, 28) else accentColor
+      strokeJoin = Paint.Join.ROUND
+      color = if (filledCircle) Color.rgb(11, 15, 20) else accentColor
     }
 
     private val playPath = Path()
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+      when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN -> {
+          pressedVisual = true
+          animate().scaleX(0.90f).scaleY(0.90f).setDuration(80).start()
+          invalidate()
+        }
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+          pressedVisual = false
+          animate().scaleX(1f).scaleY(1f).setDuration(110).start()
+          invalidate()
+        }
+      }
+      return super.onTouchEvent(event)
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
       val size = (34 * density).toInt()
@@ -470,37 +626,42 @@ class OverlayController(
       super.onDraw(canvas)
       val cx = width / 2f
       val cy = height / 2f
+      val radius = width / 2f - 1.5f * density
+
       if (filledCircle) {
-        canvas.drawCircle(cx, cy, width / 2f - 1f * density, circlePaint)
+        canvas.drawCircle(cx, cy, radius, circlePaint)
+      } else if (pressedVisual) {
+        canvas.drawCircle(cx, cy, radius, pressHighlightPaint)
       }
+
       strokeOnlyPaint.color = iconPaint.color
-      val r = 6.5f * density
+      val r = 6.2f * density
 
       when (kind) {
         IconKind.PLAY -> {
           playPath.reset()
-          playPath.moveTo(cx - r * 0.45f, cy - r * 0.75f)
-          playPath.lineTo(cx + r * 0.85f, cy)
-          playPath.lineTo(cx - r * 0.45f, cy + r * 0.75f)
+          playPath.moveTo(cx - r * 0.42f, cy - r * 0.72f)
+          playPath.lineTo(cx + r * 0.82f, cy)
+          playPath.lineTo(cx - r * 0.42f, cy + r * 0.72f)
           playPath.close()
           canvas.drawPath(playPath, iconPaint)
         }
         IconKind.PAUSE -> {
-          val barW = 2.4f * density
-          val barH = r * 1.3f
+          val barW = 2.3f * density
+          val barH = r * 1.26f
           canvas.drawRoundRect(
-            cx - r * 0.55f - barW / 2f,
+            cx - r * 0.52f - barW / 2f,
             cy - barH / 2f,
-            cx - r * 0.55f + barW / 2f,
+            cx - r * 0.52f + barW / 2f,
             cy + barH / 2f,
             density,
             density,
             iconPaint,
           )
           canvas.drawRoundRect(
-            cx + r * 0.55f - barW / 2f,
+            cx + r * 0.52f - barW / 2f,
             cy - barH / 2f,
-            cx + r * 0.55f + barW / 2f,
+            cx + r * 0.52f + barW / 2f,
             cy + barH / 2f,
             density,
             density,
@@ -508,24 +669,57 @@ class OverlayController(
           )
         }
         IconKind.ADD -> {
-          canvas.drawLine(cx - r * 0.8f, cy, cx + r * 0.8f, cy, strokeOnlyPaint)
-          canvas.drawLine(cx, cy - r * 0.8f, cx, cy + r * 0.8f, strokeOnlyPaint)
+          canvas.drawLine(cx - r * 0.76f, cy, cx + r * 0.76f, cy, strokeOnlyPaint)
+          canvas.drawLine(cx, cy - r * 0.76f, cx, cy + r * 0.76f, strokeOnlyPaint)
         }
         IconKind.REMOVE -> {
-          canvas.drawLine(cx - r * 0.8f, cy, cx + r * 0.8f, cy, strokeOnlyPaint)
+          canvas.drawLine(cx - r * 0.76f, cy, cx + r * 0.76f, cy, strokeOnlyPaint)
+        }
+        IconKind.ORIENT_VERTICAL -> {
+          // Vertical pill outline icon
+          val hw = 3.2f * density
+          val hh = 6.0f * density
+          canvas.drawRoundRect(cx - hw, cy - hh, cx + hw, cy + hh, 2f * density, 2f * density, strokeOnlyPaint)
+        }
+        IconKind.ORIENT_HORIZONTAL -> {
+          // Horizontal pill outline icon
+          val hw = 6.0f * density
+          val hh = 3.2f * density
+          canvas.drawRoundRect(cx - hw, cy - hh, cx + hw, cy + hh, 2f * density, 2f * density, strokeOnlyPaint)
+        }
+        IconKind.COLLAPSE -> {
+          // Minimal chevron pointing inward (left)
+          val d = r * 0.55f
+          canvas.drawLine(cx + d * 0.45f, cy - d, cx - d * 0.55f, cy, strokeOnlyPaint)
+          canvas.drawLine(cx - d * 0.55f, cy, cx + d * 0.45f, cy + d, strokeOnlyPaint)
+        }
+        IconKind.EXPAND -> {
+          // Minimal chevron pointing outward (right)
+          val d = r * 0.55f
+          canvas.drawLine(cx - d * 0.45f, cy - d, cx + d * 0.55f, cy, strokeOnlyPaint)
+          canvas.drawLine(cx + d * 0.55f, cy, cx - d * 0.45f, cy + d, strokeOnlyPaint)
         }
         IconKind.CLOSE -> {
-          val d = r * 0.65f
+          val d = r * 0.62f
           canvas.drawLine(cx - d, cy - d, cx + d, cy + d, strokeOnlyPaint)
           canvas.drawLine(cx + d, cy - d, cx - d, cy + d, strokeOnlyPaint)
         }
-        IconKind.DRAG_HANDLE -> {
-          val dotR = 1.5f * density
-          val dx = 3.2f * density
-          val dy = 4.2f * density
+        IconKind.DRAG_HANDLE_V -> {
+          val dotR = 1.4f * density
+          val dx = 2.8f * density
+          val dy = 4.0f * density
           for (row in -1..1) {
             canvas.drawCircle(cx - dx, cy + row * dy, dotR, iconPaint)
             canvas.drawCircle(cx + dx, cy + row * dy, dotR, iconPaint)
+          }
+        }
+        IconKind.DRAG_HANDLE_H -> {
+          val dotR = 1.4f * density
+          val dx = 4.0f * density
+          val dy = 2.8f * density
+          for (col in -1..1) {
+            canvas.drawCircle(cx + col * dx, cy - dy, dotR, iconPaint)
+            canvas.drawCircle(cx + col * dx, cy + dy, dotR, iconPaint)
           }
         }
       }

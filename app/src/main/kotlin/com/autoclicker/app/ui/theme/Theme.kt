@@ -20,15 +20,23 @@ private val DarkColorScheme = darkColorScheme(
   secondaryContainer = secondaryContainerDark,
   onSecondaryContainer = onSecondaryContainerDark,
   tertiary = tertiaryDark,
+  onTertiary = onTertiaryDark,
+  error = errorDark,
+  onError = onErrorDark,
+  errorContainer = errorContainerDark,
+  onErrorContainer = onErrorContainerDark,
   background = backgroundDark,
   onBackground = onBackgroundDark,
   surface = surfaceDark,
   onSurface = onSurfaceDark,
   surfaceVariant = surfaceVariantDark,
   onSurfaceVariant = onSurfaceVariantDark,
+  surfaceContainerLowest = surfaceContainerLowestDark,
   surfaceContainerLow = surfaceContainerLowDark,
   surfaceContainer = surfaceContainerDark,
   surfaceContainerHigh = surfaceContainerHighDark,
+  surfaceContainerHighest = surfaceContainerHighestDark,
+  outline = outlineDark,
   outlineVariant = outlineVariantDark,
 )
 
@@ -42,22 +50,32 @@ private val LightColorScheme = lightColorScheme(
   secondaryContainer = secondaryContainerLight,
   onSecondaryContainer = onSecondaryContainerLight,
   tertiary = tertiaryLight,
+  onTertiary = onTertiaryLight,
+  error = errorLight,
+  onError = onErrorLight,
+  errorContainer = errorContainerLight,
+  onErrorContainer = onErrorContainerLight,
   background = backgroundLight,
   onBackground = onBackgroundLight,
   surface = surfaceLight,
   onSurface = onSurfaceLight,
   surfaceVariant = surfaceVariantLight,
   onSurfaceVariant = onSurfaceVariantLight,
+  surfaceContainerLowest = surfaceContainerLowestLight,
   surfaceContainerLow = surfaceContainerLowLight,
   surfaceContainer = surfaceContainerLight,
   surfaceContainerHigh = surfaceContainerHighLight,
+  surfaceContainerHighest = surfaceContainerHighestLight,
+  outline = outlineLight,
   outlineVariant = outlineVariantLight,
 )
 
 @Composable
 fun AutoClickerTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
-  dynamicColor: Boolean = true,
+  // Disabled by default so the app keeps its minimalist cyan/slate identity
+  // instead of being overridden by the user's wallpaper on Android 12+.
+  dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   val colorScheme = when {
