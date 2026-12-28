@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AutoClicker</string>
+    <string name="accessibility_service_label">AutoClicker — Toques automáticos</string>
+    <string name="accessibility_service_description">Permite realizar toques automáticos en pantalla y mostrar el panel flotante de control sobre otras aplicaciones. No recopila datos ni lee el contenido de tu pantalla.</string>
+</resources>
