@@ -10,10 +10,16 @@ object ConfigStorage {
   private const val KEY_PRESS_DURATION_MS = "press_duration_ms"
   private const val KEY_REPEAT_COUNT = "repeat_count"
   private const val KEY_NATURAL_VARIATION = "natural_variation"
-  private const val KEY_TARGET_POSITIONS = "target_positions"
+  private const val KEY_TARGET_POSITIONS_SINGLE = "target_positions_single"
+  private const val KEY_TARGET_POSITIONS_MULTI = "target_positions_multi"
 
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+  private fun positionsKeyFor(mode: ClickMode): String = when (mode) {
+    ClickMode.SINGLE_POINT -> KEY_TARGET_POSITIONS_SINGLE
+    ClickMode.MULTI_POINT -> KEY_TARGET_POSITIONS_MULTI
+  }
 
   fun load(context: Context): AutoClickConfig {
     val p = prefs(context)
@@ -42,8 +48,8 @@ object ConfigStorage {
       .apply()
   }
 
-  fun loadTargetPositions(context: Context): List<Pair<Int, Int>> {
-    val raw = prefs(context).getString(KEY_TARGET_POSITIONS, null) ?: return emptyList()
+  fun loadTargetPositions(context: Context, mode: ClickMode): List<Pair<Int, Int>> {
+    val raw = prefs(context).getString(positionsKeyFor(mode), null) ?: return emptyList()
     if (raw.isBlank()) return emptyList()
     return raw.split(';').mapNotNull { entry ->
       val parts = entry.split(',')
@@ -54,8 +60,8 @@ object ConfigStorage {
     }
   }
 
-  fun saveTargetPositions(context: Context, positions: List<Pair<Int, Int>>) {
+  fun saveTargetPositions(context: Context, mode: ClickMode, positions: List<Pair<Int, Int>>) {
     val encoded = positions.joinToString(";") { (x, y) -> "$x,$y" }
-    prefs(context).edit().putString(KEY_TARGET_POSITIONS, encoded).apply()
+    prefs(context).edit().putString(positionsKeyFor(mode), encoded).apply()
   }
 }

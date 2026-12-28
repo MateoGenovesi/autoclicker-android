@@ -9,7 +9,6 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -67,8 +66,9 @@ class OverlayController(
     isVisible = true
     ensureControlBar()
     if (targets.isEmpty()) {
-      val savedPositions = ConfigStorage.loadTargetPositions(context)
-      val isMulti = AutoClickStateHolder.config.value.mode == ClickMode.MULTI_POINT
+      val currentMode = AutoClickStateHolder.config.value.mode
+      val savedPositions = ConfigStorage.loadTargetPositions(context, currentMode)
+      val isMulti = currentMode == ClickMode.MULTI_POINT
       val positionsToRestore = if (isMulti) {
         savedPositions.take(AutoClickConfig.MAX_TARGETS)
       } else {
@@ -271,8 +271,9 @@ class OverlayController(
   }
 
   private fun persistTargetPositions() {
+    val currentMode = AutoClickStateHolder.config.value.mode
     val positions = targets.map { it.params.x to it.params.y }
-    ConfigStorage.saveTargetPositions(context, positions)
+    ConfigStorage.saveTargetPositions(context, currentMode, positions)
   }
 
   @SuppressLint("ClickableViewAccessibility")
