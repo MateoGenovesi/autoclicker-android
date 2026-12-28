@@ -6,5 +6,5 @@
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="false"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="100"
+    android:notificationTimeout="1000"
     android:settingsActivity="com.autoclicker.app.MainActivity" />

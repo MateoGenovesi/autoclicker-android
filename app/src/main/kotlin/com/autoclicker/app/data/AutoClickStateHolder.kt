@@ -20,6 +20,7 @@ sealed interface ServiceCommand {
   data object StopClicking : ServiceCommand
   data object AddTarget : ServiceCommand
   data object RemoveLastTarget : ServiceCommand
+  data object DisableService : ServiceCommand
 }
 
 object AutoClickStateHolder {

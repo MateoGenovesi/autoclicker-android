@@ -60,6 +60,7 @@ fun MainScreen(
     onOpenAccessibilitySettings = { openAccessibilitySettings(context) },
     onOpenAppInfoSettings = { openAppInfoSettings(context) },
     onRequestBatteryExemption = { requestBatteryOptimizationExemption(context) },
+    onDisableService = viewModel::disableService,
     onModeSelected = viewModel::setMode,
     onIntervalChange = viewModel::setIntervalMs,
     onPressDurationChange = viewModel::setPressDurationMs,
@@ -78,6 +79,7 @@ internal fun MainScreenContent(
   onOpenAccessibilitySettings: () -> Unit,
   onOpenAppInfoSettings: () -> Unit,
   onRequestBatteryExemption: () -> Unit,
+  onDisableService: () -> Unit,
   onModeSelected: (ClickMode) -> Unit,
   onIntervalChange: (Long) -> Unit,
   onPressDurationChange: (Long) -> Unit,
@@ -140,6 +142,7 @@ internal fun MainScreenContent(
         onOpenAccessibilitySettings = onOpenAccessibilitySettings,
         onOpenAppInfoSettings = onOpenAppInfoSettings,
         onRequestBatteryExemption = onRequestBatteryExemption,
+        onDisableService = onDisableService,
       )
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,6 +215,7 @@ private fun MainScreenDarkPreview() {
       onOpenAccessibilitySettings = {},
       onOpenAppInfoSettings = {},
       onRequestBatteryExemption = {},
+      onDisableService = {},
       onModeSelected = {},
       onIntervalChange = {},
       onPressDurationChange = {},
@@ -236,6 +240,7 @@ private fun MainScreenLightPreview() {
       onOpenAccessibilitySettings = {},
       onOpenAppInfoSettings = {},
       onRequestBatteryExemption = {},
+      onDisableService = {},
       onModeSelected = {},
       onIntervalChange = {},
       onPressDurationChange = {},

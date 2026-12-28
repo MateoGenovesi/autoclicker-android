@@ -2,7 +2,11 @@ package com.autoclicker.app.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 import com.autoclicker.app.data.AutoClickConfig
@@ -29,11 +33,22 @@ class AutoClickAccessibilityService : AccessibilityService() {
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var overlayController: OverlayController? = null
   private var clickingJob: Job? = null
+  private var screenOffReceiverRegistered = false
+  @Volatile private var layoutDirty = true
+
+  private val screenOffReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context?, intent: Intent?) {
+      if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+        stopClickingLoop()
+      }
+    }
+  }
 
   override fun onServiceConnected() {
     super.onServiceConnected()
     overlayController = OverlayController(this)
     AutoClickStateHolder.setServiceEnabled(true)
+    registerScreenOffReceiver()
 
     serviceScope.launch {
       AutoClickStateHolder.commands.collect { command ->
@@ -45,8 +60,18 @@ class AutoClickAccessibilityService : AccessibilityService() {
           }
           ServiceCommand.StartClicking -> startClickingLoop()
           ServiceCommand.StopClicking -> stopClickingLoop()
-          ServiceCommand.AddTarget -> overlayController?.addTarget()
-          ServiceCommand.RemoveLastTarget -> overlayController?.removeLastTarget()
+          ServiceCommand.AddTarget -> {
+            overlayController?.addTarget()
+            layoutDirty = true
+          }
+          ServiceCommand.RemoveLastTarget -> {
+            overlayController?.removeLastTarget()
+            layoutDirty = true
+          }
+          ServiceCommand.DisableService -> {
+            cleanup()
+            disableSelf()
+          }
         }
       }
     }
@@ -57,8 +82,14 @@ class AutoClickAccessibilityService : AccessibilityService() {
         .distinctUntilChanged()
         .collectLatest { mode ->
           overlayController?.syncMode(mode)
+          layoutDirty = true
         }
     }
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    layoutDirty = true
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -80,8 +111,22 @@ class AutoClickAccessibilityService : AccessibilityService() {
     super.onDestroy()
   }
 
+  private fun registerScreenOffReceiver() {
+    if (screenOffReceiverRegistered) return
+    val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+    registerReceiver(screenOffReceiver, filter)
+    screenOffReceiverRegistered = true
+  }
+
+  private fun unregisterScreenOffReceiver() {
+    if (!screenOffReceiverRegistered) return
+    runCatching { unregisterReceiver(screenOffReceiver) }
+    screenOffReceiverRegistered = false
+  }
+
   private fun cleanup() {
     stopClickingLoop()
+    unregisterScreenOffReceiver()
     overlayController?.hide()
     overlayController = null
     AutoClickStateHolder.setServiceEnabled(false)
@@ -96,22 +141,32 @@ class AutoClickAccessibilityService : AccessibilityService() {
     AutoClickStateHolder.resetClickCount()
     controller.updateClickCount(0L)
     AutoClickStateHolder.setClicking(true)
+    layoutDirty = true
 
     clickingJob = serviceScope.launch {
       // Pequeña pausa para asegurar que WindowManager aplique FLAG_NOT_TOUCHABLE en los objetivos
       delay(65L)
 
+      var cachedCoordinates: List<Pair<Float, Float>> = emptyList()
+      var cachedScreenSize: Pair<Int, Int> = 0 to 0
       var targetIndex = 0
+
       while (isActive) {
         val config = AutoClickStateHolder.config.value
-        val coordinates = controller.getTargetScreenCoordinates()
-        if (coordinates.isEmpty()) break
+
+        // Cache coordinates and screen size while clicking; only re-read after layout changes.
+        if (layoutDirty || cachedCoordinates.isEmpty() || cachedScreenSize.first == 0) {
+          cachedCoordinates = controller.getTargetScreenCoordinates()
+          cachedScreenSize = controller.getRealScreenSize()
+          layoutDirty = false
+        }
+        if (cachedCoordinates.isEmpty()) break
 
         val currentIndex = when (config.mode) {
           ClickMode.SINGLE_POINT -> 0
-          ClickMode.MULTI_POINT -> targetIndex % coordinates.size
+          ClickMode.MULTI_POINT -> targetIndex % cachedCoordinates.size
         }
-        val point = coordinates[currentIndex]
+        val point = cachedCoordinates[currentIndex]
         targetIndex++
 
         val (rawTapX, rawTapY) = AutoClickTiming.computeTapCoordinates(
@@ -119,12 +174,15 @@ class AutoClickAccessibilityService : AccessibilityService() {
           yPx = point.second,
           config = config,
         )
-        val (screenW, screenH) = controller.getRealScreenSize()
+        val (screenW, screenH) = cachedScreenSize
         val tapX = rawTapX.coerceIn(1f, (screenW - 1).coerceAtLeast(1).toFloat())
         val tapY = rawTapY.coerceIn(1f, (screenH - 1).coerceAtLeast(1).toFloat())
         val pressDuration = AutoClickTiming.computePressDurationMs(config)
 
-        controller.pulseTarget(currentIndex)
+        // Skip continuous pulse animation on fast intervals to save GPU/battery.
+        if (config.intervalMs >= PULSE_MIN_INTERVAL_MS) {
+          controller.pulseTarget(currentIndex)
+        }
         dispatchTap(tapX, tapY, pressDuration)
 
         val total = AutoClickStateHolder.incrementClickCount()
@@ -183,5 +241,9 @@ class AutoClickAccessibilityService : AccessibilityService() {
     if (!dispatched && continuation.isActive) {
       continuation.resume(false)
     }
+  }
+
+  private companion object {
+    const val PULSE_MIN_INTERVAL_MS = 180L
   }
 }

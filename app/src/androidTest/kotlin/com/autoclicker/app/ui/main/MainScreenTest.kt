@@ -24,6 +24,7 @@ class MainScreenTest {
           onOpenAccessibilitySettings = {},
           onOpenAppInfoSettings = {},
           onRequestBatteryExemption = {},
+          onDisableService = {},
           onModeSelected = {},
           onIntervalChange = {},
           onPressDurationChange = {},

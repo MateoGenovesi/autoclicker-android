@@ -186,6 +186,7 @@ fun PermissionsSection(
   onOpenAccessibilitySettings: () -> Unit,
   onOpenAppInfoSettings: () -> Unit,
   onRequestBatteryExemption: () -> Unit,
+  onDisableService: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   // Automatically expand when required permission is missing,
@@ -338,6 +339,21 @@ fun PermissionsSection(
               Text(
                 text = if (isAccessibilityEnabled) "Ajustes" else "Activar",
                 style = MaterialTheme.typography.labelLarge,
+              )
+            }
+          }
+
+          if (isAccessibilityEnabled) {
+            OutlinedButton(
+              onClick = onDisableService,
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(10.dp),
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+            ) {
+              Text(
+                text = "Desactivar servicio y liberar memoria",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
               )
             }
           }

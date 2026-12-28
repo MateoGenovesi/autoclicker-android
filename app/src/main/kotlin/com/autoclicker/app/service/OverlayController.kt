@@ -59,6 +59,7 @@ class OverlayController(
   private var isVisible = false
   private var isVertical = false
   private var isCollapsed = false
+  private var lastClickCount = 0L
 
   fun show() {
     if (isVisible) return
@@ -179,7 +180,10 @@ class OverlayController(
   }
 
   fun updateClickCount(count: Long) {
-    counterTextView?.text = count.toString()
+    lastClickCount = count
+    if (!isCollapsed) {
+      counterTextView?.text = count.toString()
+    }
   }
 
   fun getTargetScreenCoordinates(): List<Pair<Float, Float>> {
@@ -228,6 +232,9 @@ class OverlayController(
     removeTargetButton?.isEnabled = !isClicking && targets.size > 1
     removeTargetButton?.alpha = if (isClicking || targets.size <= 1) 0.32f else 1f
     counterTextView?.visibility = expandedVisibility
+    if (!isCollapsed) {
+      counterTextView?.text = lastClickCount.toString()
+    }
     rotateButton?.visibility = expandedVisibility
     closeButton?.visibility = expandedVisibility
 

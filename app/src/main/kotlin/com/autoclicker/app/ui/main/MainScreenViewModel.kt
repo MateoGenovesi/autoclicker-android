@@ -113,4 +113,8 @@ class MainScreenViewModel : ViewModel() {
   fun stopClicking() {
     AutoClickStateHolder.sendCommand(ServiceCommand.StopClicking)
   }
+
+  fun disableService() {
+    AutoClickStateHolder.sendCommand(ServiceCommand.DisableService)
+  }
 }
